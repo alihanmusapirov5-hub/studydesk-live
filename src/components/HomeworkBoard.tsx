@@ -26,7 +26,7 @@ export const HomeworkBoard: React.FC<HomeworkBoardProps> = ({
 
   const [subject, setSubject] = useState('');
   const [description, setDescription] = useState('');
-  const [deadline, setDeadline] = useState('Сегодня, 20:30 (Этюд)');
+  const [deadline, setDeadline] = useState('Сегодня, 20:30');
   const [pinned, setPinned] = useState(true);
 
   const canEdit = canAlwaysEdit || isLeaderMode;
@@ -53,22 +53,29 @@ export const HomeworkBoard: React.FC<HomeworkBoardProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-      {/* Шапка доски */}
-      <div className="px-5 py-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <BookOpen className="w-5 h-5 text-indigo-400" />
+    <section className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_2px_0_rgb(15_23_42/0.03)] overflow-hidden">
+      {/* Светлая академическая шапка доски */}
+      <div className="px-5 py-4 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200/80 flex items-center justify-center text-slate-700 shrink-0">
+            <BookOpen className="w-4 h-4" aria-hidden="true" />
+          </div>
           <div>
-            <h2 className="text-sm font-bold tracking-tight">
-              Доска домашних заданий на Этюд (19:00–20:30) • Класс {classId}
-            </h2>
-            <p className="text-[11px] text-slate-400">
-              Задания для обязательной вечерней самоподготовки
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-slate-900">
+                Задания на Этюд • Класс {classId}
+              </h2>
+              <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-mono">
+                {homework.length}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500">
+              План обязательной вечерней самоподготовки (19:00–20:30)
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {allowLeaderToggle && !canAlwaysEdit && (
             <button
               type="button"
@@ -76,10 +83,10 @@ export const HomeworkBoard: React.FC<HomeworkBoardProps> = ({
                 setIsLeaderMode(!isLeaderMode);
                 if (isLeaderMode) setShowAddForm(false);
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+              className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
                 isLeaderMode
-                  ? 'bg-amber-500 text-slate-950 border-amber-400 font-bold'
-                  : 'bg-slate-800 text-slate-300 border-slate-700 hover:text-white'
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-900'
               }`}
             >
               Режим старосты: {isLeaderMode ? 'ВКЛ' : 'ВЫКЛ'}
@@ -90,17 +97,17 @@ export const HomeworkBoard: React.FC<HomeworkBoardProps> = ({
             <button
               type="button"
               onClick={() => setShowAddForm(!showAddForm)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition-colors cursor-pointer"
             >
               {showAddForm ? (
                 <>
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Закрыть</span>
                 </>
               ) : (
                 <>
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Добавить задание</span>
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Новое задание</span>
                 </>
               )}
             </button>
@@ -112,67 +119,79 @@ export const HomeworkBoard: React.FC<HomeworkBoardProps> = ({
       {canEdit && showAddForm && (
         <form
           onSubmit={handleAddSubmit}
-          className="p-4 bg-slate-50 border-b border-slate-200 space-y-3"
+          className="p-5 bg-slate-50/70 border-b border-slate-200/80 space-y-3.5"
         >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+              <label
+                htmlFor={`hw-subject-${classId}`}
+                className="block text-xs font-medium text-slate-700 mb-1"
+              >
                 Предмет
               </label>
               <input
+                id={`hw-subject-${classId}`}
                 type="text"
                 required
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="Например: Алгебра, Физика, IELTS"
-                className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-indigo-600"
+                className="w-full min-h-[38px] px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+              <label
+                htmlFor={`hw-deadline-${classId}`}
+                className="block text-xs font-medium text-slate-700 mb-1"
+              >
                 Срок выполнения
               </label>
               <input
+                id={`hw-deadline-${classId}`}
                 type="text"
                 value={deadline}
                 onChange={(e) => setDeadline(e.target.value)}
-                placeholder="Сегодня, 20:30 (Этюд)"
-                className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-indigo-600"
+                placeholder="Сегодня, 20:30"
+                className="w-full min-h-[38px] px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
-              Что нужно сделать
+            <label
+              htmlFor={`hw-desc-${classId}`}
+              className="block text-xs font-medium text-slate-700 mb-1"
+            >
+              Описание задания
             </label>
             <textarea
+              id={`hw-desc-${classId}`}
               rows={2}
               required
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Укажите страницы, номера упражнений или тему..."
-              className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-indigo-600"
+              placeholder="Укажите параграф, номера упражнений или тему..."
+              className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
             />
           </div>
 
-          <div className="flex items-center justify-between pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
               <input
                 type="checkbox"
                 checked={pinned}
                 onChange={(e) => setPinned(e.target.checked)}
-                className="rounded border-slate-300 text-indigo-600"
+                className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
               />
-              <span>Закрепить как важное на Этюд</span>
+              <span>Закрепить наверху доски</span>
             </label>
 
             <button
               type="submit"
-              className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-indigo-600 text-white text-xs font-bold transition-colors cursor-pointer"
+              className="min-h-[36px] px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition-colors cursor-pointer"
             >
-              Опубликовать на доску
+              Опубликовать
             </button>
           </div>
         </form>
@@ -181,33 +200,35 @@ export const HomeworkBoard: React.FC<HomeworkBoardProps> = ({
       {/* Список заданий */}
       <div className="divide-y divide-slate-100">
         {sortedHomework.length === 0 ? (
-          <div className="py-8 text-center text-slate-400 text-xs">
-            Заданий на Этюд для класса {classId} пока не добавлено.
+          <div className="py-10 px-4 text-center text-slate-400 text-xs">
+            Заданий на Этюд для класса {classId} пока нет.
           </div>
         ) : (
           sortedHomework.map((item) => (
             <div
               key={item.id}
-              className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                item.pinned ? 'bg-indigo-50/30' : 'bg-white'
+              className={`p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
+                item.pinned ? 'bg-slate-50/60' : 'bg-white'
               }`}
             >
-              <div className="space-y-1">
+              <div className="space-y-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   {item.pinned && (
-                    <span className="px-2 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-bold uppercase">
-                      Важно на Этюд
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-medium">
+                      <Pin className="w-2.5 h-2.5" aria-hidden="true" />
+                      Закреплено
                     </span>
                   )}
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-900">
+                  <span className="text-xs font-semibold text-slate-900">
                     {item.subject}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-xs font-mono text-slate-500">
-                    <Calendar className="w-3 h-3 text-indigo-500" />
+                  <span className="text-slate-300">•</span>
+                  <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                    <Calendar className="w-3 h-3" aria-hidden="true" />
                     До: {item.deadline}
                   </span>
                 </div>
-                <p className="text-xs sm:text-sm text-slate-800">
+                <p className="text-sm text-slate-700 leading-relaxed">
                   {item.description}
                 </p>
               </div>
@@ -219,24 +240,26 @@ export const HomeworkBoard: React.FC<HomeworkBoardProps> = ({
                     onClick={() =>
                       storageService.togglePinHomework(classId, item.id)
                     }
-                    title="Закрепить / Открепить"
-                    className={`p-1.5 rounded-lg border text-xs cursor-pointer ${
+                    aria-label={
+                      item.pinned ? 'Открепить задание' : 'Закрепить задание'
+                    }
+                    className={`p-2 rounded-xl border text-xs transition-colors cursor-pointer ${
                       item.pinned
-                        ? 'bg-indigo-600 text-white border-indigo-600'
-                        : 'bg-white text-slate-500 border-slate-200 hover:border-slate-400'
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300 hover:text-slate-900'
                     }`}
                   >
-                    <Pin className="w-3.5 h-3.5" />
+                    <Pin className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
                     onClick={() =>
                       storageService.deleteHomework(classId, item.id)
                     }
-                    title="Удалить"
-                    className="p-1.5 rounded-lg bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 hover:border-rose-200 transition-colors cursor-pointer"
+                    aria-label="Удалить задание"
+                    className="p-2 rounded-xl bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 hover:border-rose-200 transition-colors cursor-pointer"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 </div>
               )}
@@ -244,6 +267,6 @@ export const HomeworkBoard: React.FC<HomeworkBoardProps> = ({
           ))
         )}
       </div>
-    </div>
+    </section>
   );
 };

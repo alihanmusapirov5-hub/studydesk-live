@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Lock, UserPlus } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { storageService, UserAccount } from '../services/storageService';
 
 interface LoginGateProps {
@@ -15,12 +15,14 @@ export const LoginGate: React.FC<LoginGateProps> = ({
 
   const [loginUsername, setLoginUsername] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
 
   const [accessCode, setAccessCode] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastInitial, setLastInitial] = useState('');
   const [regUsername, setRegUsername] = useState('');
   const [regPassword, setRegPassword] = useState('');
+  const [showRegPassword, setShowRegPassword] = useState(false);
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -62,209 +64,317 @@ export const LoginGate: React.FC<LoginGateProps> = ({
   };
 
   return (
-    <div className="min-h-screen w-full bg-slate-100 text-slate-900 flex flex-col items-center justify-center p-4 relative">
-      {/* Незаметная секретная зона в самом верхнем левом углу экрана */}
+    <div className="min-h-dvh w-full bg-[#F8FAFC] text-slate-900 flex flex-col items-center justify-center p-4 relative">
+      {/* Скрытая точка в самом верхнем левом углу для открытия Секретной Панели */}
       <button
         type="button"
         onClick={onOpenSecretPanel}
-        aria-label="System"
-        className="fixed top-0 left-0 w-7 h-7 z-50 opacity-0 cursor-default"
+        aria-label="Системная панель"
+        className="fixed top-0 left-0 w-7 h-7 z-40 opacity-0 cursor-default"
       />
 
-      <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden">
-        {/* Шапка */}
-        <div className="px-6 py-5 bg-slate-900 text-white flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            {/* Нажатие на логотип в левом верхнем углу карточки также открывает секретную панель владельца */}
+      <div className="w-full max-w-[26rem] space-y-6">
+        {/* Академический заголовок над карточкой */}
+        <div className="flex flex-col items-center text-center space-y-2.5">
+          <button
+            type="button"
+            onClick={onOpenSecretPanel}
+            aria-label="StudyDesk Live"
+            className="focus:outline-none cursor-default rounded-xl"
+          >
+            <img
+              src="./favicon.svg"
+              alt="Логотип StudyDesk Live"
+              width={44}
+              height={44}
+              className="w-11 h-11 rounded-xl border border-slate-200/80 shadow-sm"
+            />
+          </button>
+          <div>
+            <h1
+              className="text-xl font-semibold tracking-tight text-slate-900"
+              style={{ textWrap: 'balance' }}
+            >
+              StudyDesk Live
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Школьная система контроля и вечернего Этюда (19:00–20:30)
+            </p>
+          </div>
+        </div>
+
+        {/* Белоснежная карточка входа и регистрации в стиле Notion / Stripe */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_0_rgb(15_23_42/0.04),0_8px_24px_-4px_rgb(15_23_42/0.04)] overflow-hidden">
+          {/* Вкладки */}
+          <div
+            role="tablist"
+            aria-label="Способ авторизации"
+            className="sd-tablist px-6 pt-2 bg-white"
+          >
             <button
               type="button"
-              onClick={onOpenSecretPanel}
-              className="focus:outline-none cursor-default"
+              role="tab"
+              id="auth-tab-login"
+              aria-selected={activeTab === 'login'}
+              onClick={() => {
+                setActiveTab('login');
+                setErrorMsg(null);
+              }}
+              className="sd-tab flex-1 text-center"
             >
-              <img
-                src="./favicon.svg"
-                alt="StudyDesk Logo"
-                className="w-10 h-10 rounded-xl shadow-sm"
-              />
+              Вход
             </button>
-            <div>
-              <span className="text-base font-bold tracking-tight block">
-                StudyDesk Live
-              </span>
-              <span className="text-[11px] text-slate-400">
-                Школьная система контроля и Этюда (19:00–20:30)
-              </span>
-            </div>
+            <button
+              type="button"
+              role="tab"
+              id="auth-tab-register"
+              aria-selected={activeTab === 'register'}
+              onClick={() => {
+                setActiveTab('register');
+                setErrorMsg(null);
+              }}
+              className="sd-tab flex-1 text-center"
+            >
+              Регистрация
+            </button>
           </div>
-          <span className="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 text-xs font-mono">
-            7А–11Б
-          </span>
-        </div>
 
-        {/* Переключатель Вход / Регистрация */}
-        <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50 p-1.5 gap-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('login');
-              setErrorMsg(null);
-            }}
-            className={`py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-              activeTab === 'login'
-                ? 'bg-slate-900 text-white shadow-sm'
-                : 'text-slate-500 hover:text-slate-900'
-            }`}
-          >
-            <Lock className="w-3.5 h-3.5" />
-            <span>Вход</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('register');
-              setErrorMsg(null);
-            }}
-            className={`py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-              activeTab === 'register'
-                ? 'bg-slate-900 text-white shadow-sm'
-                : 'text-slate-500 hover:text-slate-900'
-            }`}
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span>Регистрация</span>
-          </button>
-        </div>
-
-        <div className="p-6">
-          {errorMsg && (
-            <div className="mb-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
-              {errorMsg}
-            </div>
-          )}
-
-          {activeTab === 'login' ? (
-            <form onSubmit={handleLoginSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                  Логин
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={loginUsername}
-                  onChange={(e) => setLoginUsername(e.target.value)}
-                  placeholder="Введите логин"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                  Пароль
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder="Введите пароль"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-bold uppercase tracking-widest transition-colors cursor-pointer shadow-sm"
+          <div className="p-6 sm:p-7">
+            {errorMsg && (
+              <div
+                role="alert"
+                className="mb-5 p-3 rounded-xl bg-rose-50/80 border border-rose-200/80 text-rose-800 text-xs font-medium"
               >
-                Войти
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                  Код класса
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={accessCode}
-                  onChange={(e) => setAccessCode(e.target.value)}
-                  placeholder="Введите код вашего класса"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-indigo-50/50 border border-indigo-300 text-sm text-slate-900 font-mono font-bold uppercase focus:bg-white focus:outline-none focus:border-indigo-600"
-                />
+                {errorMsg}
               </div>
+            )}
 
-              <div className="grid grid-cols-12 gap-3">
-                <div className="col-span-8">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Имя
+            {activeTab === 'login' ? (
+              <form
+                onSubmit={handleLoginSubmit}
+                aria-labelledby="auth-tab-login"
+                className="space-y-4"
+              >
+                <div>
+                  <label
+                    htmlFor="login-username"
+                    className="block text-xs font-medium text-slate-700 mb-1.5"
+                  >
+                    Логин
                   </label>
                   <input
+                    id="login-username"
+                    name="username"
                     type="text"
                     required
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    placeholder="Ваше имя"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600"
+                    autoComplete="username"
+                    spellCheck={false}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    enterKeyHint="next"
+                    value={loginUsername}
+                    onChange={(e) => setLoginUsername(e.target.value)}
+                    placeholder="Ваш логин"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition"
                   />
                 </div>
 
-                <div className="col-span-4">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Фамилия (1 б.)
+                <div>
+                  <label
+                    htmlFor="login-password"
+                    className="block text-xs font-medium text-slate-700 mb-1.5"
+                  >
+                    Пароль
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="login-password"
+                      name="password"
+                      type={showLoginPassword ? 'text' : 'password'}
+                      required
+                      autoComplete="current-password"
+                      enterKeyHint="done"
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      placeholder="Ваш пароль"
+                      className="w-full min-h-[42px] pl-3.5 pr-10 py-2 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowLoginPassword((v) => !v)}
+                      aria-label={
+                        showLoginPassword ? 'Скрыть пароль' : 'Показать пароль'
+                      }
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                    >
+                      {showLoginPassword ? (
+                        <EyeOff className="w-4 h-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="w-4 h-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer mt-2"
+                >
+                  <span>Войти в систему</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </form>
+            ) : (
+              <form
+                onSubmit={handleRegisterSubmit}
+                aria-labelledby="auth-tab-register"
+                className="space-y-4"
+              >
+                <div>
+                  <label
+                    htmlFor="reg-class-code"
+                    className="block text-xs font-medium text-slate-700 mb-1.5"
+                  >
+                    Код класса
                   </label>
                   <input
+                    id="reg-class-code"
+                    name="classCode"
                     type="text"
                     required
-                    maxLength={1}
-                    value={lastInitial}
-                    onChange={(e) =>
-                      setLastInitial(e.target.value.toUpperCase())
-                    }
-                    placeholder="Буква"
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-center font-bold uppercase text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600"
+                    spellCheck={false}
+                    autoCapitalize="characters"
+                    autoCorrect="off"
+                    enterKeyHint="next"
+                    value={accessCode}
+                    onChange={(e) => setAccessCode(e.target.value)}
+                    placeholder="Код вашего класса (7А–11Б)"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50/70 border border-slate-200 text-sm font-mono font-semibold uppercase text-slate-900 placeholder:font-sans placeholder:font-normal placeholder:normal-case placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition"
                   />
                 </div>
-              </div>
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                  Логин
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={regUsername}
-                  onChange={(e) => setRegUsername(e.target.value)}
-                  placeholder="Придумайте логин"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 font-mono focus:bg-white focus:outline-none focus:border-indigo-600"
-                />
-              </div>
+                <div className="grid grid-cols-12 gap-3">
+                  <div className="col-span-8">
+                    <label
+                      htmlFor="reg-first-name"
+                      className="block text-xs font-medium text-slate-700 mb-1.5"
+                    >
+                      Имя
+                    </label>
+                    <input
+                      id="reg-first-name"
+                      name="given-name"
+                      type="text"
+                      required
+                      autoComplete="given-name"
+                      enterKeyHint="next"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      placeholder="Имя"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition"
+                    />
+                  </div>
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                  Пароль
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={regPassword}
-                  onChange={(e) => setRegPassword(e.target.value)}
-                  placeholder="Придумайте пароль"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600"
-                />
-              </div>
+                  <div className="col-span-4">
+                    <label
+                      htmlFor="reg-last-initial"
+                      className="block text-xs font-medium text-slate-700 mb-1.5"
+                    >
+                      Фамилия (1 б.)
+                    </label>
+                    <input
+                      id="reg-last-initial"
+                      name="family-initial"
+                      type="text"
+                      required
+                      maxLength={1}
+                      enterKeyHint="next"
+                      value={lastInitial}
+                      onChange={(e) =>
+                        setLastInitial(e.target.value.toUpperCase())
+                      }
+                      placeholder="А"
+                      className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm text-center font-semibold uppercase text-slate-900 placeholder:font-normal placeholder:text-slate-300 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition"
+                    />
+                  </div>
+                </div>
 
-              <button
-                type="submit"
-                className="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-widest transition-colors cursor-pointer shadow-sm mt-2"
-              >
-                Создать аккаунт
-              </button>
-            </form>
-          )}
+                <div>
+                  <label
+                    htmlFor="reg-username"
+                    className="block text-xs font-medium text-slate-700 mb-1.5"
+                  >
+                    Логин
+                  </label>
+                  <input
+                    id="reg-username"
+                    name="username"
+                    type="text"
+                    required
+                    autoComplete="username"
+                    spellCheck={false}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    enterKeyHint="next"
+                    value={regUsername}
+                    onChange={(e) => setRegUsername(e.target.value)}
+                    placeholder="Придумайте логин"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-mono text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="reg-password"
+                    className="block text-xs font-medium text-slate-700 mb-1.5"
+                  >
+                    Пароль
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="reg-password"
+                      name="new-password"
+                      type={showRegPassword ? 'text' : 'password'}
+                      required
+                      autoComplete="new-password"
+                      enterKeyHint="done"
+                      value={regPassword}
+                      onChange={(e) => setRegPassword(e.target.value)}
+                      placeholder="Придумайте пароль"
+                      className="w-full min-h-[42px] pl-3.5 pr-10 py-2 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowRegPassword((v) => !v)}
+                      aria-label={
+                        showRegPassword ? 'Скрыть пароль' : 'Показать пароль'
+                      }
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                    >
+                      {showRegPassword ? (
+                        <EyeOff className="w-4 h-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="w-4 h-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer mt-2"
+                >
+                  <span>Создать аккаунт</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </form>
+            )}
+          </div>
         </div>
+
+        <p className="text-center text-[11px] text-slate-400">
+          Классы 7А–11Б • Официальное время Этюда: 19:00 – 20:30
+        </p>
       </div>
     </div>
   );

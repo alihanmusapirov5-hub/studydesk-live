@@ -19,6 +19,7 @@ import {
   UserRole,
 } from '../services/storageService';
 import { CloudDatabaseModal } from './CloudDatabaseModal';
+import { ModalDialog } from './ModalDialog';
 
 interface SecretOwnerPanelProps {
   isOpen: boolean;
@@ -46,7 +47,6 @@ export const SecretOwnerPanel: React.FC<SecretOwnerPanelProps> = ({
   const [pinError, setPinError] = useState(false);
   const [cloudModalOpen, setCloudModalOpen] = useState(false);
 
-  // Форма создания любого аккаунта
   const [newClassId, setNewClassId] = useState<ClassId>('7A');
   const [newRole, setNewRole] = useState<UserRole>('student');
   const [newFirstName, setNewFirstName] = useState('');
@@ -54,8 +54,6 @@ export const SecretOwnerPanel: React.FC<SecretOwnerPanelProps> = ({
   const [newUsername, setNewUsername] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [adminMsg, setAdminMsg] = useState<string | null>(null);
-
-  if (!isOpen) return null;
 
   const handlePinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,9 +88,7 @@ export const SecretOwnerPanel: React.FC<SecretOwnerPanelProps> = ({
       setAdminMsg(`Ошибка: ${res.error}`);
       return;
     }
-    setAdminMsg(
-      `✓ Аккаунт (@${newUsername}) добавлен в класс ${newClassId}!`
-    );
+    setAdminMsg(`✓ Аккаунт (@${newUsername}) добавлен в класс ${newClassId}!`);
     setNewFirstName('');
     setNewLastInitial('');
     setNewUsername('');
@@ -100,333 +96,386 @@ export const SecretOwnerPanel: React.FC<SecretOwnerPanelProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-      {!unlocked ? (
-        <div className="w-full max-w-sm bg-slate-900 text-white rounded-2xl border border-slate-800 shadow-2xl p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <Lock className="w-5 h-5 text-indigo-400" />
-              <h3 className="text-sm font-bold">Секретная панель владельца</h3>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-1 text-slate-400 hover:text-white cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          <form onSubmit={handlePinSubmit} className="space-y-3">
-            <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                Секретный мастер-пароль
-              </label>
-              <input
-                type="password"
-                autoFocus
-                required
-                value={pinInput}
-                onChange={(e) => setPinInput(e.target.value)}
-                placeholder="Введите мастер-код"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-indigo-500"
-              />
-              {pinError && (
-                <span className="text-xs text-rose-400 mt-1 block">
-                  Неверный мастер-код
-                </span>
-              )}
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-wider cursor-pointer"
-            >
-              Открыть секретную панель
-            </button>
-          </form>
-        </div>
-      ) : (
-        <div className="w-full max-w-6xl bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
-          {/* Шапка секретной панели */}
-          <div className="px-6 py-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-3">
-              <KeyRound className="w-5 h-5 text-amber-400" />
-              <div>
-                <h2 className="text-sm sm:text-base font-bold">
-                  Секретная Админ-Панель Владельца (Логины, Пароли и Коды Классов)
-                </h2>
-                <p className="text-[11px] text-slate-400">
-                  Ежедневная дата QR-ключей: {getTodayDateKey()} (обновляется автоматически каждые 24 часа)
-                </p>
+    <>
+      <ModalDialog
+        isOpen={isOpen}
+        onClose={onClose}
+        labelledBy="secret-owner-title"
+        variant={unlocked ? 'wide' : 'default'}
+      >
+        {!unlocked ? (
+          <div className="p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700">
+                  <Lock className="w-4 h-4" aria-hidden="true" />
+                </div>
+                <h1
+                  id="secret-owner-title"
+                  className="text-sm font-semibold text-slate-900"
+                >
+                  Панель администратора
+                </h1>
               </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setCloudModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-bold border border-slate-700 cursor-pointer"
-              >
-                <Database className="w-3.5 h-3.5" />
-                <span>Настройки Supabase</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onResetAll}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-bold border border-rose-500/30 cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Сброс БД</span>
-              </button>
-
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer"
+                aria-label="Закрыть окно"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 cursor-pointer"
               >
-                <X className="w-4 h-4" />
-                <span>Закрыть</span>
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
-          </div>
 
-          <div className="p-6 space-y-6 overflow-y-auto">
-            {adminMsg && (
-              <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-semibold">
-                {adminMsg}
-              </div>
-            )}
-
-            {/* Форма создания любого аккаунта */}
-            <form
-              onSubmit={handleAdminCreateUser}
-              className="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5 items-end"
-            >
+            <form onSubmit={handlePinSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
-                  Класс
-                </label>
-                <select
-                  value={newClassId}
-                  onChange={(e) => setNewClassId(e.target.value as ClassId)}
-                  className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-900"
+                <label
+                  htmlFor="secret-master-pin"
+                  className="block text-xs font-medium text-slate-700 mb-1"
                 >
-                  {CLASS_IDS.map((cid) => (
-                    <option key={cid} value={cid}>
-                      Класс {cid}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
-                  Роль
-                </label>
-                <select
-                  value={newRole}
-                  onChange={(e) => setNewRole(e.target.value as UserRole)}
-                  className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-900"
-                >
-                  <option value="student">Ученик</option>
-                  <option value="curator">Куратор</option>
-                  <option value="host">Завуч</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
-                  Имя
+                  Мастер-код доступа
                 </label>
                 <input
-                  type="text"
+                  id="secret-master-pin"
+                  type="password"
+                  autoFocus
                   required
-                  value={newFirstName}
-                  onChange={(e) => setNewFirstName(e.target.value)}
-                  placeholder="Имя"
-                  className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs text-slate-900"
+                  value={pinInput}
+                  onChange={(e) => setPinInput(e.target.value)}
+                  placeholder="Введите мастер-код"
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 font-mono focus:outline-none focus:border-slate-900"
                 />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
-                  Фамилия (1 б.)
-                </label>
-                <input
-                  type="text"
-                  required
-                  maxLength={1}
-                  value={newLastInitial}
-                  onChange={(e) =>
-                    setNewLastInitial(e.target.value.toUpperCase())
-                  }
-                  placeholder="Буква"
-                  className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs text-center font-bold uppercase text-slate-900"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
-                  Логин
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newUsername}
-                  onChange={(e) => setNewUsername(e.target.value)}
-                  placeholder="Логин"
-                  className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-mono text-slate-900"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
-                  Пароль
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Пароль"
-                  className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-mono text-slate-900"
-                />
+                {pinError && (
+                  <span className="text-xs text-rose-600 mt-1 block">
+                    Неверный мастер-код
+                  </span>
+                )}
               </div>
 
               <button
                 type="submit"
-                className="py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer h-[34px]"
+                className="w-full min-h-[42px] py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Создать</span>
+                Разблокировать
               </button>
             </form>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* Таблица 1: Все коды классов и сегодняшние ежедневные QR-ключи */}
-              <div className="lg:col-span-6">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-                  Коды регистрации классов (7А–11Б) и сегодняшние QR-ключи
+          </div>
+        ) : (
+          <div className="flex flex-col max-h-[88vh]">
+            <div className="px-6 py-4 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700">
+                  <KeyRound className="w-4 h-4" aria-hidden="true" />
                 </div>
-                <div className="border border-slate-200 rounded-xl overflow-hidden">
-                  <table className="w-full text-left border-collapse text-xs">
-                    <thead>
-                      <tr className="bg-slate-100 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-600">
-                        <th className="py-2.5 px-3">Класс</th>
-                        <th className="py-2.5 px-3">Код Учеников</th>
-                        <th className="py-2.5 px-3">Код Куратора</th>
-                        <th className="py-2.5 px-3">QR-ключ сегодня</th>
-                        <th className="py-2.5 px-3 text-right">Чел.</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {CLASS_IDS.map((cid) => {
-                        const cfg = state.classAccess[cid];
-                        const room = state.classrooms[cid];
-                        const stuCount = state.users.filter(
-                          (u) => u.role === 'student' && u.classId === cid
-                        ).length;
-                        return (
-                          <tr key={cid} className="hover:bg-slate-50">
-                            <td className="py-2 px-3 font-bold text-slate-900">
-                              {cid}
-                            </td>
-                            <td className="py-2 px-3 font-mono font-bold text-indigo-700">
-                              {cfg.studentJoinCode}
-                            </td>
-                            <td className="py-2 px-3 font-mono text-emerald-700">
-                              {cfg.curatorJoinCode}
-                            </td>
-                            <td className="py-2 px-3 font-mono font-semibold text-slate-800">
-                              <div className="flex items-center gap-1.5">
-                                <span>{room.qrToken}</span>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    storageService.regenerateRoomQR(cid)
-                                  }
-                                  title="Сменить QR-ключ вручную"
-                                  className="text-slate-400 hover:text-indigo-600 cursor-pointer"
-                                >
-                                  <RefreshCw className="w-3 h-3" />
-                                </button>
-                              </div>
-                            </td>
-                            <td className="py-2 px-3 text-right font-mono font-bold">
-                              {stuCount}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                <div>
+                  <h1
+                    id="secret-owner-title"
+                    className="text-sm sm:text-base font-semibold text-slate-900"
+                  >
+                    Управление доступами, логинами и кодами классов
+                  </h1>
+                  <p className="text-xs text-slate-500">
+                    Ежедневная дата QR-ключей: {getTodayDateKey()}
+                  </p>
                 </div>
               </div>
 
-              {/* Таблица 2: Все логины и пароли */}
-              <div className="lg:col-span-6">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-                  Все логины и пароли в базе ({state.users.length})
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCloudModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium border border-slate-200 cursor-pointer"
+                >
+                  <Database className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Supabase БД</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onResetAll}
+                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-medium border border-rose-200 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Сброс БД</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Закрыть панель администратора"
+                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium cursor-pointer"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                  <span>Закрыть</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-6 overflow-y-auto">
+              {adminMsg && (
+                <div className="p-3 rounded-xl bg-slate-100 border border-slate-200 text-slate-900 text-xs font-medium">
+                  {adminMsg}
                 </div>
-                <div className="border border-slate-200 rounded-xl overflow-hidden max-h-96 overflow-y-auto">
-                  <table className="w-full text-left border-collapse text-xs">
-                    <thead>
-                      <tr className="bg-slate-100 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-600">
-                        <th className="py-2.5 px-3">Имя Ф.</th>
-                        <th className="py-2.5 px-3">Роль / Класс</th>
-                        <th className="py-2.5 px-3">Логин</th>
-                        <th className="py-2.5 px-3">Пароль</th>
-                        <th className="py-2.5 px-3 text-right"></th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {state.users.map((u) => (
-                        <tr key={u.id} className="hover:bg-slate-50">
-                          <td className="py-2 px-3 font-bold text-slate-900">
-                            {formatStudentShortName(u.fullName)}
-                          </td>
-                          <td className="py-2 px-3">
-                            {u.role === 'host'
-                              ? 'Завуч'
-                              : `${u.classId} • ${
-                                  u.role === 'curator' ? 'Куратор' : 'Ученик'
-                                }`}
-                          </td>
-                          <td className="py-2 px-3 font-mono font-bold text-indigo-900">
-                            {u.username}
-                          </td>
-                          <td className="py-2 px-3 font-mono font-bold text-emerald-700">
-                            {u.password}
-                          </td>
-                          <td className="py-2 px-3 text-right">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                storageService.adminDeleteUser(u.id)
-                              }
-                              title="Удалить аккаунт"
-                              className="text-slate-400 hover:text-rose-600 cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </td>
+              )}
+
+              <form
+                onSubmit={handleAdminCreateUser}
+                className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5 items-end"
+              >
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Класс
+                  </label>
+                  <select
+                    value={newClassId}
+                    onChange={(e) => setNewClassId(e.target.value as ClassId)}
+                    className="w-full min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-900"
+                  >
+                    {CLASS_IDS.map((cid) => (
+                      <option key={cid} value={cid}>
+                        Класс {cid}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Роль
+                  </label>
+                  <select
+                    value={newRole}
+                    onChange={(e) => setNewRole(e.target.value as UserRole)}
+                    className="w-full min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-900"
+                  >
+                    <option value="student">Ученик</option>
+                    <option value="curator">Куратор</option>
+                    <option value="host">Завуч</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Имя
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newFirstName}
+                    onChange={(e) => setNewFirstName(e.target.value)}
+                    placeholder="Имя"
+                    className="w-full min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Фамилия (1 б.)
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={1}
+                    value={newLastInitial}
+                    onChange={(e) =>
+                      setNewLastInitial(e.target.value.toUpperCase())
+                    }
+                    placeholder="А"
+                    className="w-full min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs text-center font-semibold uppercase text-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Логин
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    spellCheck={false}
+                    value={newUsername}
+                    onChange={(e) => setNewUsername(e.target.value)}
+                    placeholder="Логин"
+                    className="w-full min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-mono text-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Пароль
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    spellCheck={false}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Пароль"
+                    className="w-full min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-mono text-slate-900"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="min-h-[38px] py-1.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Создать</span>
+                </button>
+              </form>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                {/* Таблица 1: Коды классов */}
+                <div className="lg:col-span-6 space-y-2">
+                  <div
+                    id="class-codes-caption"
+                    className="text-xs font-semibold text-slate-700"
+                  >
+                    Коды регистрации классов (7А–11Б) и сегодняшние QR-ключи
+                  </div>
+                  <div
+                    tabIndex={0}
+                    role="region"
+                    aria-labelledby="class-codes-caption"
+                    className="sd-table-region border border-slate-200/90 rounded-2xl bg-white"
+                  >
+                    <table className="text-left text-xs">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-medium text-slate-500">
+                        <tr>
+                          <th className="py-2.5 px-3">Класс</th>
+                          <th className="py-2.5 px-3">Код Учеников</th>
+                          <th className="py-2.5 px-3">Код Куратора</th>
+                          <th className="py-2.5 px-3">QR сегодня</th>
+                          <th className="py-2.5 px-3 text-right">Чел.</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {CLASS_IDS.map((cid) => {
+                          const cfg = state.classAccess[cid];
+                          const room = state.classrooms[cid];
+                          const stuCount = state.users.filter(
+                            (u) => u.role === 'student' && u.classId === cid
+                          ).length;
+                          return (
+                            <tr key={cid} className="hover:bg-slate-50/70">
+                              <th
+                                scope="row"
+                                className="py-2.5 px-3 font-semibold text-slate-900 bg-white"
+                              >
+                                {cid}
+                              </th>
+                              <td className="py-2.5 px-3 font-mono font-semibold text-slate-800">
+                                {cfg.studentJoinCode}
+                              </td>
+                              <td className="py-2.5 px-3 font-mono text-slate-600">
+                                {cfg.curatorJoinCode}
+                              </td>
+                              <td className="py-2.5 px-3 font-mono text-slate-800">
+                                <div className="flex items-center gap-1.5">
+                                  <span>{room.qrToken}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      storageService.regenerateRoomQR(cid)
+                                    }
+                                    aria-label={`Сменить QR для ${cid}`}
+                                    className="p-1 text-slate-400 hover:text-slate-900 cursor-pointer"
+                                  >
+                                    <RefreshCw
+                                      className="w-3 h-3"
+                                      aria-hidden="true"
+                                    />
+                                  </button>
+                                </div>
+                              </td>
+                              <td className="py-2.5 px-3 text-right font-mono tabular-nums">
+                                {stuCount}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Таблица 2: Логины и пароли */}
+                <div className="lg:col-span-6 space-y-2">
+                  <div
+                    id="users-credentials-caption"
+                    className="text-xs font-semibold text-slate-700"
+                  >
+                    Все логины и пароли в базе ({state.users.length})
+                  </div>
+                  <div
+                    tabIndex={0}
+                    role="region"
+                    aria-labelledby="users-credentials-caption"
+                    className="sd-table-region border border-slate-200/90 rounded-2xl bg-white max-h-96"
+                  >
+                    <table className="text-left text-xs">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-medium text-slate-500">
+                        <tr>
+                          <th className="py-2.5 px-3">Имя Ф.</th>
+                          <th className="py-2.5 px-3">Роль</th>
+                          <th className="py-2.5 px-3">Логин</th>
+                          <th className="py-2.5 px-3">Пароль</th>
+                          <th className="py-2.5 px-3 text-right"></th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {state.users.map((u) => (
+                          <tr key={u.id} className="hover:bg-slate-50/70">
+                            <th
+                              scope="row"
+                              className="py-2.5 px-3 font-semibold text-slate-900 bg-white"
+                            >
+                              {formatStudentShortName(u.fullName)}
+                            </th>
+                            <td className="py-2.5 px-3 text-slate-600">
+                              {u.role === 'host'
+                                ? 'Завуч'
+                                : `${u.classId} • ${
+                                    u.role === 'curator' ? 'Куратор' : 'Ученик'
+                                  }`}
+                            </td>
+                            <td className="py-2.5 px-3 font-mono font-medium text-slate-900">
+                              {u.username}
+                            </td>
+                            <td className="py-2.5 px-3 font-mono text-slate-600">
+                              {u.password}
+                            </td>
+                            <td className="py-2.5 px-3 text-right">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  storageService.adminDeleteUser(u.id)
+                                }
+                                aria-label={`Удалить аккаунт ${u.username}`}
+                                className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                              >
+                                <Trash2
+                                  className="w-3.5 h-3.5"
+                                  aria-hidden="true"
+                                />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </ModalDialog>
 
       <CloudDatabaseModal
         isOpen={cloudModalOpen}
         onClose={() => setCloudModalOpen(false)}
       />
-    </div>
+    </>
   );
 };

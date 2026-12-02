@@ -66,16 +66,17 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col justify-between">
+    <div className="min-h-dvh bg-[#F8FAFC] text-slate-900 flex flex-col justify-between">
       <div>
         <Header
           user={currentUser}
           etudeActive={appState.etudeModeActive}
+          now={now}
           onLogout={handleLogout}
           onOpenSecretPanel={() => setSecretPanelOpen(true)}
         />
 
-        <main className="pb-12">
+        <main>
           {currentUser.role === 'student' && (
             <StudentDashboard
               user={currentUser}

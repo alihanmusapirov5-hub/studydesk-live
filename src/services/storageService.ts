@@ -33,7 +33,7 @@ export const CLASS_IDS: ClassId[] = [
   '11B',
 ];
 
-export const DESKS_PER_CLASS = 24;
+export const DESKS_PER_CLASS = 24; // 3 ряда × 4 двухместные парты = 24 места
 
 export type VerificationStatus = 'pending' | 'verified';
 
@@ -78,16 +78,19 @@ export interface DeskOccupant {
   subject: string;
   status: VerificationStatus;
   arrivedAt: string;
+  arrivedDateKey?: string; // YYYY-MM-DD посадки, чтобы ночные/вчерашние сессии закрывались
   arrivedTimestamp: number;
   accumulatedSeconds: number;
   lastTimerStart: number | null;
   timerRunning: boolean;
+  overtimeAfter2030?: boolean; // true, если ученик вручную нажал «Продолжить учёбу» после 20:30
+  autoPausedAt2030?: boolean; // true, если в 20:30 таймер автоматически остановился по окончании Этюда
 }
 
 export interface Desk {
-  deskNumber: number;
-  row: number;
-  col: number;
+  deskNumber: number; // 1..24
+  row: number; // 1..4 (парта в ряду)
+  col: number; // 1..6 (колонка: 1-2 ряд у окна, 3-4 центр, 5-6 у стены)
   occupant: DeskOccupant | null;
 }
 
@@ -141,8 +144,12 @@ const SESSION_USER_KEY = 'studydesk_school_session_v6';
 const PERSISTENT_USER_KEY = 'studydesk_school_remembered_user_v6';
 const URL_SCANNED_TOKEN_KEY = 'studydesk_scanned_qr_token_v6';
 
-// Исключаем только 2 старых демо-аккаунта, а всех реальных зарегистрированных учеников и кураторов сохраняем навсегда
 const LEGACY_DEMO_IDS = new Set(['usr-student-11a', 'usr-curator-11a']);
+
+// Лимит одной непрерывной доп. сессии после 20:30 (60 минут = 3600 сек)
+const OVERTIME_MAX_RUN_MS = 60 * 60 * 1000;
+// Лимит непрерывной дневной сессии без участия (120 минут)
+const DAYTIME_MAX_RUN_MS = 120 * 60 * 1000;
 
 export const AWAY_LOCATIONS = [
   'В библиотеке',
@@ -154,12 +161,61 @@ export const AWAY_LOCATIONS = [
   'Опаздываю на 5–10 мин',
 ];
 
-export function getTodayDateKey(): string {
-  const d = new Date();
+export function getDateKeyFromEpoch(ms = Date.now()): string {
+  const d = new Date(ms);
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+export function getTodayDateKey(): string {
+  return getDateKeyFromEpoch(Date.now());
+}
+
+/**
+ * Возвращает timestamp (мс) для заданного часа и минуты того же календарного дня, что и refMs.
+ */
+export function getDayBoundaryMs(
+  refMs: number,
+  hours: number,
+  minutes: number
+): number {
+  const d = new Date(refMs);
+  d.setHours(hours, minutes, 0, 0);
+  return d.getTime();
+}
+
+/**
+ * Вычисляет верхнюю допустимую границу тикающего таймера (в мс):
+ * - Если сессия запущена ДО 20:30 — таймер не может идти дальше 20:30 без ручного нажатия «Продолжить учёбу».
+ * - Если сессия продолжена ПОСЛЕ 20:30 (и до 22:00) — таймер ограничен 22:00 или +60 мин (что наступит раньше).
+ * - Если сессия запущена для проверки после 22:00 — не более +45 мин и до конца суток 23:59.
+ */
+export function getRunHardStopMs(startMs: number): {
+  cutoffMs: number;
+  kind: 'etude_2030' | 'final_2200_or_idle';
+} {
+  const boundary2030 = getDayBoundaryMs(startMs, 20, 30);
+  const boundary2200 = getDayBoundaryMs(startMs, 22, 0);
+  const endOfDay = getDayBoundaryMs(startMs, 23, 59);
+
+  if (startMs < boundary2030) {
+    return {
+      cutoffMs: Math.min(boundary2030, startMs + DAYTIME_MAX_RUN_MS),
+      kind: 'etude_2030',
+    };
+  }
+  if (startMs < boundary2200) {
+    return {
+      cutoffMs: Math.min(boundary2200, startMs + OVERTIME_MAX_RUN_MS),
+      kind: 'final_2200_or_idle',
+    };
+  }
+  return {
+    cutoffMs: Math.min(endOfDay, startMs + 45 * 60 * 1000),
+    kind: 'final_2200_or_idle',
+  };
 }
 
 export function computeDailyQrToken(
@@ -301,11 +357,14 @@ function getInitialState(): AppState {
     classrooms,
     awayMessages: [],
     studyLogs: [],
-    // ВАЖНО: lastUpdated = 0 у пустого шаблона, чтобы новый телефон или вкладка ВСЕГДА загружали базу из облака Supabase, а не перезаписывали её!
     lastUpdated: 0,
   };
 }
 
+/**
+ * Математически защищённый расчёт секунд: никогда не считает время сверх 20:30 без ручного продолжения
+ * и никогда не считает сверх 22:00 / 60 минут овертайма!
+ */
 export function getLiveElapsedSeconds(
   occupant: DeskOccupant,
   now = Date.now()
@@ -313,7 +372,12 @@ export function getLiveElapsedSeconds(
   if (!occupant.timerRunning || !occupant.lastTimerStart) {
     return occupant.accumulatedSeconds;
   }
-  const delta = Math.max(0, Math.floor((now - occupant.lastTimerStart) / 1000));
+  const { cutoffMs } = getRunHardStopMs(occupant.lastTimerStart);
+  const effectiveNow = Math.min(now, cutoffMs);
+  const delta = Math.max(
+    0,
+    Math.floor((effectiveNow - occupant.lastTimerStart) / 1000)
+  );
   return occupant.accumulatedSeconds + delta;
 }
 
@@ -342,6 +406,171 @@ export function formatDuration(totalSeconds: number): string {
     return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
   }
   return `${pad(mins)}:${pad(secs)}`;
+}
+
+/**
+ * Информация о текущем окне Этюда (19:00 – 20:30) для живых часов на доске и в шапке.
+ */
+export function getEtudeWindowInfo(now = Date.now()): {
+  phase: 'before_etude' | 'active_etude' | 'after_2030' | 'closed_night';
+  remainingTo2030Sec: number;
+  progressPercent: number;
+  clockText: string;
+} {
+  const start1900 = getDayBoundaryMs(now, 19, 0);
+  const end2030 = getDayBoundaryMs(now, 20, 30);
+  const end2200 = getDayBoundaryMs(now, 22, 0);
+  const clockText = new Date(now).toLocaleTimeString('ru-RU', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+
+  if (now < start1900) {
+    return {
+      phase: 'before_etude',
+      remainingTo2030Sec: Math.max(0, Math.floor((end2030 - now) / 1000)),
+      progressPercent: 0,
+      clockText,
+    };
+  }
+  if (now < end2030) {
+    const total = end2030 - start1900; // 90 min
+    const passed = now - start1900;
+    return {
+      phase: 'active_etude',
+      remainingTo2030Sec: Math.max(0, Math.floor((end2030 - now) / 1000)),
+      progressPercent: Math.min(100, Math.max(0, Math.round((passed / total) * 100))),
+      clockText,
+    };
+  }
+  if (now < end2200) {
+    return {
+      phase: 'after_2030',
+      remainingTo2030Sec: 0,
+      progressPercent: 100,
+      clockText,
+    };
+  }
+  return {
+    phase: 'closed_night',
+    remainingTo2030Sec: 0,
+    progressPercent: 100,
+    clockText,
+  };
+}
+
+/**
+ * Экспорт отчёта по Этюду в CSV (UTF-8 с BOM, открывается напрямую в Microsoft Excel с русскими и казахскими буквами).
+ */
+export function downloadEtudeReportCSV(
+  state: AppState,
+  targetClassId?: ClassId,
+  now = Date.now()
+): void {
+  const dateKey = getTodayDateKey();
+  const classesToExport = targetClassId ? [targetClassId] : CLASS_IDS;
+
+  const headers = [
+    'Дата',
+    'Класс',
+    'Кабинет',
+    'Ученик',
+    'Присутствие в классе',
+    'Парта / Место',
+    'Время входа',
+    'Статус куратора',
+    'Предмет / Задание',
+    'Минут за текущую сессию',
+    'Всего минут в рейтинге',
+    'Локация / Отметка',
+  ];
+
+  const rows: string[][] = [headers];
+
+  classesToExport.forEach((cid) => {
+    const room = state.classrooms[cid];
+    const classStudents = state.users
+      .filter((u) => u.role === 'student' && u.classId === cid)
+      .sort((a, b) => a.fullName.localeCompare(b.fullName, 'ru'));
+
+    if (classStudents.length === 0) {
+      // Если в классе пока никто не зарегистрирован, проверяем занятые парты
+      room.desks.forEach((d) => {
+        if (d.occupant) {
+          const secs = getLiveElapsedSeconds(d.occupant, now);
+          rows.push([
+            dateKey,
+            cid,
+            room.roomName,
+            formatStudentShortName(d.occupant.studentName),
+            'За партой',
+            `Место №${d.deskNumber}`,
+            d.occupant.arrivedAt,
+            d.occupant.status === 'verified' ? 'Подтверждён' : 'Ожидает',
+            d.occupant.subject,
+            String(Math.round(secs / 60)),
+            String(Math.round(secs / 60)),
+            `В классе ${cid}`,
+          ]);
+        }
+      });
+      return;
+    }
+
+    classStudents.forEach((stu) => {
+      const seatedDesk = room.desks.find(
+        (d) => d.occupant && d.occupant.studentId === stu.id
+      );
+      const occ = seatedDesk?.occupant || null;
+      const sessionSecs = occ ? getLiveElapsedSeconds(occ, now) : 0;
+      const totalSecs = getStudentTotalStudySeconds(stu, state, now);
+
+      rows.push([
+        dateKey,
+        cid,
+        room.roomName,
+        formatStudentShortName(stu.fullName),
+        occ
+          ? 'В кабинете'
+          : stu.currentLocationStatus
+          ? 'Отметился вне класса'
+          : 'Не явился',
+        occ ? `Место №${occ.deskNumber}` : '—',
+        occ ? occ.arrivedAt : stu.lastLocationTime || '—',
+        occ
+          ? occ.status === 'verified'
+            ? 'Подтверждён'
+            : 'Ожидает проверки'
+          : '—',
+        occ ? occ.subject : '—',
+        String(Math.round(sessionSecs / 60)),
+        String(Math.round(totalSecs / 60)),
+        stu.currentLocationStatus || (occ ? `Класс ${cid}` : 'Нет отметки'),
+      ]);
+    });
+  });
+
+  const escapeCell = (val: string) => {
+    const clean = String(val ?? '').replace(/"/g, '""');
+    return `"${clean}"`;
+  };
+
+  const csvBody = rows.map((r) => r.map(escapeCell).join(';')).join('\r\n');
+  const blob = new Blob(['\uFEFF' + csvBody], {
+    type: 'text/csv;charset=utf-8;',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = targetClassId
+    ? `Etude_Report_${targetClassId}_${dateKey}.csv`
+    : `Etude_School_Report_All_${dateKey}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
 class StorageService {
@@ -373,9 +602,144 @@ class StorageService {
 
       this.syncFromCloud();
       setInterval(() => {
+        this.enforceEtudeTimeCutoffs();
         this.syncFromCloud();
-      }, 2000);
+      }, 2500);
     }
+  }
+
+  /**
+   * Автоматический контроль границ Этюда:
+   * 1) В 20:30 останавливает таймер у всех, кто сидел с Этюда, и ставит флаг autoPausedAt2030 = true (чтобы продолжить, ученик должен сам нажать «Продолжить учёбу»).
+   * 2) В 22:00 (или через 60 мин бездействия после продолжения, или при наступлении нового дня) окончательно закрывает сессию и освобождает парту, чтобы таймер никогда не шёл всю ночь.
+   */
+  public enforceEtudeTimeCutoffs(now = Date.now()): void {
+    const state = this.getState();
+    const todayKey = getDateKeyFromEpoch(now);
+    let mutated = false;
+
+    CLASS_IDS.forEach((cid) => {
+      state.classrooms[cid].desks.forEach((desk) => {
+        const occ = desk.occupant;
+        if (!occ) return;
+
+        const occDateKey =
+          occ.arrivedDateKey || getDateKeyFromEpoch(occ.arrivedTimestamp || now);
+
+        // Если осталась незакрытая парта со вчерашнего дня — закрываем и освобождаем
+        if (occDateKey !== todayKey) {
+          const finalSecs = getLiveElapsedSeconds(occ, now);
+          const usr = state.users.find((u) => u.id === occ.studentId);
+          if (usr) {
+            usr.totalStudySeconds = (usr.totalStudySeconds || 0) + finalSecs;
+            usr.currentLocationStatus = 'Завершил занятие';
+          }
+          const log = state.studyLogs.find(
+            (l) => l.studentId === occ.studentId && l.active
+          );
+          if (log) {
+            log.totalSeconds = finalSecs;
+            log.active = false;
+            log.status = 'completed';
+          }
+          desk.occupant = null;
+          mutated = true;
+          return;
+        }
+
+        const today2200 = getDayBoundaryMs(now, 22, 0);
+
+        // Если человек сидел на авто-паузе с 20:30 и наступило 22:00 — освобождаем парту окончательно
+        if (!occ.timerRunning && occ.autoPausedAt2030 && now >= today2200) {
+          const usr = state.users.find((u) => u.id === occ.studentId);
+          if (usr) {
+            usr.totalStudySeconds =
+              (usr.totalStudySeconds || 0) + occ.accumulatedSeconds;
+            usr.currentLocationStatus = 'Этюд завершён (22:00)';
+          }
+          const log = state.studyLogs.find(
+            (l) => l.studentId === occ.studentId && l.active
+          );
+          if (log) {
+            log.totalSeconds = occ.accumulatedSeconds;
+            log.active = false;
+            log.status = 'completed';
+          }
+          desk.occupant = null;
+          mutated = true;
+          return;
+        }
+
+        if (occ.timerRunning && occ.lastTimerStart) {
+          const { cutoffMs, kind } = getRunHardStopMs(occ.lastTimerStart);
+          if (now >= cutoffMs) {
+            const cappedSecs = getLiveElapsedSeconds(occ, cutoffMs);
+
+            if (kind === 'etude_2030' && now < today2200) {
+              // Официальное завершение Этюда в 20:30: ставим на стоп, ждём ручного решения ученика
+              occ.accumulatedSeconds = cappedSecs;
+              occ.lastTimerStart = null;
+              occ.timerRunning = false;
+              occ.autoPausedAt2030 = true;
+              const log = state.studyLogs.find(
+                (l) => l.studentId === occ.studentId && l.active
+              );
+              if (log) {
+                log.totalSeconds = cappedSecs;
+              }
+              mutated = true;
+            } else {
+              // Достигнут 22:00 или 60 мин доп. времени — окончательное закрытие сессии
+              const usr = state.users.find((u) => u.id === occ.studentId);
+              if (usr) {
+                usr.totalStudySeconds =
+                  (usr.totalStudySeconds || 0) + cappedSecs;
+                usr.currentLocationStatus = 'Завершил занятие';
+              }
+              const log = state.studyLogs.find(
+                (l) => l.studentId === occ.studentId && l.active
+              );
+              if (log) {
+                log.totalSeconds = cappedSecs;
+                log.active = false;
+                log.status = 'completed';
+              }
+              desk.occupant = null;
+              mutated = true;
+            }
+          }
+        }
+      });
+    });
+
+    if (mutated) {
+      this.saveState(state, true);
+    }
+  }
+
+  /**
+   * Ручное продолжение учёбы после 20:30 без повторного сканирования QR-кода (работает до 22:00 / макс 60 мин).
+   */
+  public continueAfter2030(studentId: string): void {
+    const state = this.getState();
+    const now = Date.now();
+    CLASS_IDS.forEach((cid) => {
+      state.classrooms[cid].desks.forEach((d) => {
+        if (d.occupant && d.occupant.studentId === studentId) {
+          if (d.occupant.timerRunning) {
+            d.occupant.accumulatedSeconds = getLiveElapsedSeconds(
+              d.occupant,
+              now
+            );
+          }
+          d.occupant.lastTimerStart = now;
+          d.occupant.timerRunning = true;
+          d.occupant.autoPausedAt2030 = false;
+          d.occupant.overtimeAfter2030 = true;
+        }
+      });
+    });
+    this.saveState(state);
   }
 
   public getScannedTokenFromUrl(): string | null {
@@ -403,17 +767,12 @@ class StorageService {
     return { status: this.cloudSyncStatus, error: this.lastCloudError };
   }
 
-  /**
-   * Объединяет пользователей из постоянной таблицы Supabase studydesk_users с состоянием приложения,
-   * чтобы ни один зарегистрированный аккаунт никогда не исчезал.
-   */
   private mergeUsersIntoState(
     state: AppState,
     cloudUsers: CloudUserRow[] = []
   ): AppState {
     const byUsername = new Map<string, UserAccount>();
 
-    // Сначала берем пользователей из текущего состояния (кроме старых демо)
     state.users.forEach((u) => {
       if (!LEGACY_DEMO_IDS.has(u.id)) {
         byUsername.set(u.username.toLowerCase(), {
@@ -423,7 +782,6 @@ class StorageService {
       }
     });
 
-    // Затем добавляем всех пользователей из таблицы studydesk_users в Supabase
     cloudUsers.forEach((row) => {
       if (LEGACY_DEMO_IDS.has(row.id)) return;
       const key = row.username.toLowerCase();
@@ -452,7 +810,6 @@ class StorageService {
       }
     });
 
-    // Гарантируем наличие аккаунта Завуча
     if (!byUsername.has('zavuch')) {
       byUsername.set('zavuch', {
         id: 'usr-host',
@@ -467,7 +824,6 @@ class StorageService {
 
     state.users = Array.from(byUsername.values());
 
-    // Проставляем имена кураторов в их классы
     state.users.forEach((u) => {
       if (u.role === 'curator' && state.classrooms[u.classId]) {
         state.classrooms[u.classId].curatorName = formatStudentShortName(
@@ -548,7 +904,6 @@ class StorageService {
     const cloudUsers = res.users || [];
 
     if (!res.data) {
-      // В studydesk_prod_state еще пусто — объединяем с пользователями из studydesk_users и сохраняем
       const mergedInitial = this.normalizeAndRotateDailyQR(
         this.mergeUsersIntoState(local, cloudUsers)
       );
@@ -563,7 +918,6 @@ class StorageService {
       this.mergeUsersIntoState(res.data, cloudUsers)
     );
 
-    // Если в локальной памяти есть только что зарегистрированный пользователь — тоже сохраняем его
     local.users.forEach((lu) => {
       if (
         !LEGACY_DEMO_IDS.has(lu.id) &&
@@ -592,7 +946,6 @@ class StorageService {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
-        // НЕ вызываем saveState() при пустом localStorage, чтобы не перезаписать облачную БД!
         const initial = getInitialState();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
         return initial;
@@ -649,9 +1002,6 @@ class StorageService {
     return fresh;
   }
 
-  /**
-   * Память входа: сохраняет сессию и в sessionStorage (для разных вкладок), и в localStorage (чтобы не выбрасывало после перезагрузки или закрытия браузера).
-   */
   public getCurrentUser(): UserAccount | null {
     try {
       const raw =
@@ -944,7 +1294,7 @@ class StorageService {
     if (!targetDesk) return { error: 'Парта не найдена.' };
     if (targetDesk.occupant) {
       return {
-        error: `Парта №${params.deskNumber} уже занята (${targetDesk.occupant.studentName}).`,
+        error: `Место №${params.deskNumber} уже занято (${targetDesk.occupant.studentName}).`,
       };
     }
 
@@ -954,6 +1304,7 @@ class StorageService {
       minute: '2-digit',
       hour12: false,
     });
+    const boundary2030 = getDayBoundaryMs(now, 20, 30);
 
     const cleanSubject = params.subject.trim() || 'Самоподготовка (Этюд)';
     const shortName = formatStudentShortName(params.user.fullName);
@@ -967,17 +1318,20 @@ class StorageService {
       subject: cleanSubject,
       status: 'pending',
       arrivedAt: timeStr,
+      arrivedDateKey: getDateKeyFromEpoch(now),
       arrivedTimestamp: now,
       accumulatedSeconds: 0,
       lastTimerStart: now,
       timerRunning: true,
+      overtimeAfter2030: now >= boundary2030,
+      autoPausedAt2030: false,
     };
 
     targetDesk.occupant = occupant;
 
     const usr = state.users.find((u) => u.id === params.user.id);
     if (usr) {
-      usr.currentLocationStatus = `В классе ${params.classId} (Парта №${params.deskNumber})`;
+      usr.currentLocationStatus = `В классе ${params.classId} (Место №${params.deskNumber})`;
       usr.lastLocationTime = timeStr;
     }
 
@@ -1022,6 +1376,10 @@ class StorageService {
           } else {
             d.occupant.lastTimerStart = now;
             d.occupant.timerRunning = true;
+            d.occupant.autoPausedAt2030 = false;
+            if (now >= getDayBoundaryMs(now, 20, 30)) {
+              d.occupant.overtimeAfter2030 = true;
+            }
           }
           const log = state.studyLogs.find(
             (l) => l.studentId === studentId && l.active
