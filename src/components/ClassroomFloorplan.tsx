@@ -157,14 +157,14 @@ export const ClassroomFloorplan: React.FC<ClassroomFloorplanProps> = ({
                         const isMe =
                           Boolean(occ) && occ?.studentId === currentUserId;
 
-                        if (!occ) {
+                         if (!occ) {
                           if (mode === 'student' && onSelectEmptySeat) {
                             return (
                               <button
                                 key={seatNum}
                                 type="button"
                                 onClick={() => onSelectEmptySeat(seatNum)}
-                                className="min-h-[5.25rem] p-2.5 rounded-xl bg-white hover:bg-blue-50/60 border border-dashed border-slate-300 hover:border-blue-600 transition-all flex flex-col justify-between text-left cursor-pointer group"
+                                className="min-h-[3.75rem] p-2 rounded-xl bg-white hover:bg-blue-50/60 border border-dashed border-slate-300 hover:border-blue-600 transition-all flex flex-col justify-between text-left cursor-pointer group"
                               >
                                 <div className="flex items-center justify-between w-full">
                                   <span className="text-[11px] font-mono font-semibold text-slate-500 group-hover:text-blue-700">
@@ -184,12 +184,12 @@ export const ClassroomFloorplan: React.FC<ClassroomFloorplanProps> = ({
                           return (
                             <div
                               key={seatNum}
-                              className="min-h-[5.25rem] p-2.5 rounded-xl bg-white/70 border border-dashed border-slate-200 flex flex-col justify-between"
+                              className="min-h-[3.5rem] p-2 rounded-xl bg-white/70 border border-dashed border-slate-200 flex items-center justify-between"
                             >
                               <span className="text-[11px] font-mono text-slate-400">
                                 №{seatNum}
                               </span>
-                              <span className="text-[11px] text-slate-300">
+                              <span className="text-[10px] text-slate-300">
                                 Свободно
                               </span>
                             </div>

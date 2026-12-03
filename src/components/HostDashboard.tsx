@@ -21,7 +21,6 @@ import {
 } from '../services/storageService';
 import { HomeworkBoard } from './HomeworkBoard';
 import { ClassRatingAndAwayPanel } from './ClassRatingAndAwayPanel';
-import { ClassroomFloorplan } from './ClassroomFloorplan';
 
 interface HostDashboardProps {
   user: UserAccount;
@@ -183,8 +182,7 @@ export const HostDashboard: React.FC<HostDashboardProps> = ({
               Список классов школы (7А–11Б) и количество учеников
             </h2>
             <p className="text-xs text-slate-500">
-              Нажмите на любой класс, чтобы посмотреть его учеников, парты и
-              задания ниже в этом же окне
+              Нажмите на любой класс, чтобы посмотреть список его учеников и задания
             </p>
           </div>
 
@@ -409,20 +407,7 @@ export const HostDashboard: React.FC<HostDashboardProps> = ({
         </div>
       </section>
 
-      {/* 4. План парт выбранного класса (3 ряда по 4 двухместные парты = 24 места) */}
-      <ClassroomFloorplan
-        classroom={inspectedRoom}
-        now={now}
-        mode="staff"
-        onConfirmSeat={(seatNum) =>
-          storageService.confirmStudentPresence(inspectedClassId, seatNum)
-        }
-        onRejectSeat={(seatNum) =>
-          storageService.rejectStudentPresence(inspectedClassId, seatNum)
-        }
-      />
-
-      {/* 5. Доска заданий выбранного класса */}
+      {/* 4. Доска заданий выбранного класса */}
       <HomeworkBoard
         classId={inspectedClassId}
         homework={inspectedRoom.homework}
@@ -431,7 +416,7 @@ export const HostDashboard: React.FC<HostDashboardProps> = ({
         authorName={user.fullName}
       />
 
-      {/* 6. Общешкольный ТОП-5 и Лента отметок учеников вне кабинета */}
+      {/* 5. Общешкольный ТОП-5 и Лента отметок учеников вне кабинета */}
       <ClassRatingAndAwayPanel
         currentUser={user}
         classId={inspectedClassId}

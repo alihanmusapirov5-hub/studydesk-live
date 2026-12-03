@@ -338,6 +338,7 @@ export function formatStudentShortName(
 ): string {
   const cleanFirst = firstNameInput.trim();
   if (!cleanFirst) return 'Ученик';
+  if (cleanFirst.toLowerCase() === 'не назначен') return 'Не назначен';
 
   if (lastInitialInput && lastInitialInput.trim()) {
     const initial = lastInitialInput.trim().charAt(0).toUpperCase();
