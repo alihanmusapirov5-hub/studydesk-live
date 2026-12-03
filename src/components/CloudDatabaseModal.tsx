@@ -118,19 +118,19 @@ export const CloudDatabaseModal: React.FC<CloudDatabaseModalProps> = ({
       labelledBy="cloud-db-modal-title"
       variant="wide"
     >
-      <div className="px-6 py-4 border-b border-slate-200/80 flex items-center justify-between gap-3">
+      <div className="px-6 py-4 bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700">
+          <div className="w-9 h-9 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-300">
             <Database className="w-4 h-4" aria-hidden="true" />
           </div>
           <div>
             <h1
               id="cloud-db-modal-title"
-              className="text-sm font-semibold text-slate-900"
+              className="text-sm font-bold text-white"
             >
               Облачная база данных PostgreSQL (Supabase)
             </h1>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-blue-200/80">
               Синхронизация всех классов, парт и аккаунтов между устройствами
             </p>
           </div>
@@ -139,7 +139,7 @@ export const CloudDatabaseModal: React.FC<CloudDatabaseModalProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Закрыть настройки БД"
-          className="p-2 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+          className="p-2 rounded-xl text-blue-200 hover:text-white hover:bg-white/10 cursor-pointer"
         >
           <X className="w-4 h-4" aria-hidden="true" />
         </button>
@@ -259,7 +259,7 @@ export const CloudDatabaseModal: React.FC<CloudDatabaseModalProps> = ({
             <button
               type="submit"
               disabled={testing}
-              className="inline-flex items-center gap-2 min-h-[40px] px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-medium cursor-pointer"
+              className="inline-flex items-center gap-2 min-h-[40px] px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
             >
               <Cloud className="w-4 h-4" aria-hidden="true" />
               <span>

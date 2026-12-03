@@ -107,12 +107,12 @@ export const SecretOwnerPanel: React.FC<SecretOwnerPanelProps> = ({
           <div className="p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700">
+                <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-700">
                   <Lock className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <h1
                   id="secret-owner-title"
-                  className="text-sm font-semibold text-slate-900"
+                  className="text-sm font-bold text-slate-900"
                 >
                   Панель администратора
                 </h1>
@@ -143,7 +143,7 @@ export const SecretOwnerPanel: React.FC<SecretOwnerPanelProps> = ({
                   value={pinInput}
                   onChange={(e) => setPinInput(e.target.value)}
                   placeholder="Введите мастер-код"
-                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 font-mono focus:outline-none focus:border-slate-900"
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 font-mono focus:outline-none focus:border-blue-600"
                 />
                 {pinError && (
                   <span className="text-xs text-rose-600 mt-1 block">
@@ -154,7 +154,7 @@ export const SecretOwnerPanel: React.FC<SecretOwnerPanelProps> = ({
 
               <button
                 type="submit"
-                className="w-full min-h-[42px] py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium cursor-pointer"
+                className="w-full min-h-[42px] py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer"
               >
                 Разблокировать
               </button>
@@ -162,19 +162,19 @@ export const SecretOwnerPanel: React.FC<SecretOwnerPanelProps> = ({
           </div>
         ) : (
           <div className="flex flex-col max-h-[88vh]">
-            <div className="px-6 py-4 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
+            <div className="px-6 py-4 bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white flex flex-wrap items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700">
+                <div className="w-9 h-9 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-300">
                   <KeyRound className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <div>
                   <h1
                     id="secret-owner-title"
-                    className="text-sm sm:text-base font-semibold text-slate-900"
+                    className="text-sm sm:text-base font-bold text-white"
                   >
-                    Управление доступами, логинами и кодами классов
+                    Управление доступами, кабинетами и кодами классов
                   </h1>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-blue-200/80">
                     Ежедневная дата QR-ключей: {getTodayDateKey()}
                   </p>
                 </div>
@@ -184,7 +184,7 @@ export const SecretOwnerPanel: React.FC<SecretOwnerPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setCloudModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium border border-slate-200 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/20 cursor-pointer"
                 >
                   <Database className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Supabase БД</span>
@@ -193,7 +193,7 @@ export const SecretOwnerPanel: React.FC<SecretOwnerPanelProps> = ({
                 <button
                   type="button"
                   onClick={onResetAll}
-                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-medium border border-rose-200 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-xs font-semibold border border-rose-400/30 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Сброс БД</span>
@@ -203,7 +203,7 @@ export const SecretOwnerPanel: React.FC<SecretOwnerPanelProps> = ({
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть панель администратора"
-                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                   <span>Закрыть</span>
@@ -213,7 +213,7 @@ export const SecretOwnerPanel: React.FC<SecretOwnerPanelProps> = ({
 
             <div className="p-6 space-y-6 overflow-y-auto">
               {adminMsg && (
-                <div className="p-3 rounded-xl bg-slate-100 border border-slate-200 text-slate-900 text-xs font-medium">
+                <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-950 text-xs font-medium">
                   {adminMsg}
                 </div>
               )}
@@ -317,7 +317,7 @@ export const SecretOwnerPanel: React.FC<SecretOwnerPanelProps> = ({
 
                 <button
                   type="submit"
-                  className="min-h-[38px] py-1.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flex items-center justify-center gap-1 cursor-pointer"
+                  className="min-h-[38px] py-1.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Создать</span>
@@ -325,13 +325,13 @@ export const SecretOwnerPanel: React.FC<SecretOwnerPanelProps> = ({
               </form>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                {/* Таблица 1: Коды классов */}
-                <div className="lg:col-span-6 space-y-2">
+                {/* Таблица 1: Кабинеты, коды классов и QR */}
+                <div className="lg:col-span-7 space-y-2">
                   <div
                     id="class-codes-caption"
-                    className="text-xs font-semibold text-slate-700"
+                    className="text-xs font-bold text-slate-700"
                   >
-                    Коды регистрации классов (7А–11Б) и сегодняшние QR-ключи
+                    Классы (7А–11Б), номера кабинетов, коды и QR-ключи
                   </div>
                   <div
                     tabIndex={0}
@@ -339,12 +339,13 @@ export const SecretOwnerPanel: React.FC<SecretOwnerPanelProps> = ({
                     aria-labelledby="class-codes-caption"
                     className="sd-table-region border border-slate-200/90 rounded-2xl bg-white"
                   >
-                    <table className="text-left text-xs">
+                    <table className="text-left text-xs w-full">
                       <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-medium text-slate-500">
                         <tr>
                           <th className="py-2.5 px-3">Класс</th>
-                          <th className="py-2.5 px-3">Код Учеников</th>
-                          <th className="py-2.5 px-3">Код Куратора</th>
+                          <th className="py-2.5 px-3">Кабинет</th>
+                          <th className="py-2.5 px-3">Код Уч.</th>
+                          <th className="py-2.5 px-3">Код Кур.</th>
                           <th className="py-2.5 px-3">QR сегодня</th>
                           <th className="py-2.5 px-3 text-right">Чел.</th>
                         </tr>
@@ -360,17 +361,31 @@ export const SecretOwnerPanel: React.FC<SecretOwnerPanelProps> = ({
                             <tr key={cid} className="hover:bg-slate-50/70">
                               <th
                                 scope="row"
-                                className="py-2.5 px-3 font-semibold text-slate-900 bg-white"
+                                className="py-2 px-3 font-bold text-slate-900 bg-white"
                               >
                                 {cid}
                               </th>
-                              <td className="py-2.5 px-3 font-mono font-semibold text-slate-800">
+                              <td className="py-2 px-3">
+                                <input
+                                  type="text"
+                                  defaultValue={room.roomName}
+                                  aria-label={`Кабинет класса ${cid}`}
+                                  onBlur={(e) =>
+                                    storageService.adminUpdateRoomName(
+                                      cid,
+                                      e.target.value
+                                    )
+                                  }
+                                  className="w-28 min-h-[30px] px-2 py-1 rounded-lg border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-blue-600"
+                                />
+                              </td>
+                              <td className="py-2 px-3 font-mono font-semibold text-blue-700">
                                 {cfg.studentJoinCode}
                               </td>
-                              <td className="py-2.5 px-3 font-mono text-slate-600">
+                              <td className="py-2 px-3 font-mono text-slate-600">
                                 {cfg.curatorJoinCode}
                               </td>
-                              <td className="py-2.5 px-3 font-mono text-slate-800">
+                              <td className="py-2 px-3 font-mono text-slate-800">
                                 <div className="flex items-center gap-1.5">
                                   <span>{room.qrToken}</span>
                                   <button
@@ -379,7 +394,7 @@ export const SecretOwnerPanel: React.FC<SecretOwnerPanelProps> = ({
                                       storageService.regenerateRoomQR(cid)
                                     }
                                     aria-label={`Сменить QR для ${cid}`}
-                                    className="p-1 text-slate-400 hover:text-slate-900 cursor-pointer"
+                                    className="p-1 text-slate-400 hover:text-blue-600 cursor-pointer"
                                   >
                                     <RefreshCw
                                       className="w-3 h-3"
@@ -388,7 +403,7 @@ export const SecretOwnerPanel: React.FC<SecretOwnerPanelProps> = ({
                                   </button>
                                 </div>
                               </td>
-                              <td className="py-2.5 px-3 text-right font-mono tabular-nums">
+                              <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold">
                                 {stuCount}
                               </td>
                             </tr>
@@ -400,10 +415,10 @@ export const SecretOwnerPanel: React.FC<SecretOwnerPanelProps> = ({
                 </div>
 
                 {/* Таблица 2: Логины и пароли */}
-                <div className="lg:col-span-6 space-y-2">
+                <div className="lg:col-span-5 space-y-2">
                   <div
                     id="users-credentials-caption"
-                    className="text-xs font-semibold text-slate-700"
+                    className="text-xs font-bold text-slate-700"
                   >
                     Все логины и пароли в базе ({state.users.length})
                   </div>
@@ -413,7 +428,7 @@ export const SecretOwnerPanel: React.FC<SecretOwnerPanelProps> = ({
                     aria-labelledby="users-credentials-caption"
                     className="sd-table-region border border-slate-200/90 rounded-2xl bg-white max-h-96"
                   >
-                    <table className="text-left text-xs">
+                    <table className="text-left text-xs w-full">
                       <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-medium text-slate-500">
                         <tr>
                           <th className="py-2.5 px-3">Имя Ф.</th>

@@ -129,6 +129,7 @@ export interface ClassroomData {
 
 export interface AppState {
   version: number;
+  roomMapVersion?: number;
   lastQrDate: string;
   etudeModeActive: boolean;
   users: UserAccount[];
@@ -143,6 +144,10 @@ const STORAGE_KEY = 'studydesk_school_prod_v6';
 const SESSION_USER_KEY = 'studydesk_school_session_v6';
 const PERSISTENT_USER_KEY = 'studydesk_school_remembered_user_v6';
 const URL_SCANNED_TOKEN_KEY = 'studydesk_scanned_qr_token_v6';
+const URL_SCANNED_ROOM_KEY = 'studydesk_scanned_qr_room_v6';
+
+// При обновлении ROOM_NUMBERS увеличьте ROOM_MAP_VERSION, чтобы номера кабинетов обновились во всех браузерах и в облаке
+export const ROOM_MAP_VERSION = 1;
 
 const LEGACY_DEMO_IDS = new Set(['usr-student-11a', 'usr-curator-11a']);
 
@@ -154,6 +159,7 @@ const DAYTIME_MAX_RUN_MS = 120 * 60 * 1000;
 export const AWAY_LOCATIONS = [
   'В библиотеке',
   'У учителя / Консультация',
+  'Другой кабинет (укажу ниже)',
   'Медпункт',
   'В общежитии',
   'На олимпиаде / мероприятии',
@@ -231,6 +237,99 @@ export function computeDailyQrToken(
   }
   const fourDigits = 1000 + (Math.abs(hash) % 9000);
   return `KEY-${classId}-${fourDigits}`;
+}
+
+/**
+ * Строгая проверка считанного QR-кода или введённого с доски ежедневного ключа.
+ * Отклоняет произвольные строки, устаревшие коды и QR-коды чужих классов!
+ */
+export function validateBoardQrPayload(
+  rawInput: string,
+  expectedClassId: ClassId,
+  expectedQrToken: string
+): { valid: boolean; normalizedToken?: string; error?: string } {
+  const trimmed = (rawInput || '').trim();
+  const targetToken = expectedQrToken.trim().toUpperCase();
+  const targetClass = expectedClassId.toUpperCase();
+
+  if (!trimmed) {
+    return {
+      valid: false,
+      error:
+        'Наведите камеру на сегодняшний QR-код доски куратора или введите полный ключ с доски.',
+    };
+  }
+
+  // 1. Если считан URL с доски куратора (?classCode=...&room=...&token=...)
+  if (
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.includes('token=') ||
+    trimmed.includes('room=')
+  ) {
+    try {
+      const urlObj = trimmed.startsWith('http')
+        ? new URL(trimmed)
+        : new URL(
+            trimmed.startsWith('?') ? trimmed : `?${trimmed}`,
+            'https://studydesk.local/'
+          );
+      const roomParam = urlObj.searchParams.get('room')?.trim().toUpperCase();
+      const tokenParam = urlObj.searchParams.get('token')?.trim().toUpperCase();
+
+      if (roomParam && roomParam !== targetClass) {
+        return {
+          valid: false,
+          error: `Этот QR-код принадлежит классу ${roomParam}, а ваш класс — ${targetClass}. Отсканируйте QR-код на доске своего кабинета!`,
+        };
+      }
+
+      if (!tokenParam) {
+        return {
+          valid: false,
+          error:
+            'Этот QR-код не является кодом посадки StudyDesk. Наведите камеру на QR-код доски куратора.',
+        };
+      }
+
+      if (tokenParam !== targetToken) {
+        return {
+          valid: false,
+          error:
+            'Устаревший или недействительный QR-код! На доске куратора сегодня действует новый ключ.',
+        };
+      }
+
+      return { valid: true, normalizedToken: targetToken };
+    } catch {
+      return {
+        valid: false,
+        error:
+          'Посторонний QR-код. Отсканируйте QR-код с экрана доски вашего куратора.',
+      };
+    }
+  }
+
+  // 2. Если введён или считан текстовый ключ формата KEY-11B-XXXX
+  const cleanKey = trimmed.toUpperCase();
+  if (cleanKey.startsWith('KEY-')) {
+    const parts = cleanKey.split('-');
+    if (parts.length >= 3 && parts[1] !== targetClass) {
+      return {
+        valid: false,
+        error: `Этот ключ относится к классу ${parts[1]}, а ваш класс — ${targetClass}.`,
+      };
+    }
+  }
+
+  if (cleanKey !== targetToken) {
+    return {
+      valid: false,
+      error: `Неверный ключ! Наведите камеру на реальный QR-код доски в классе ${targetClass} или введите точный сегодняшний ключ формата KEY-${targetClass}-XXXX с доски.`,
+    };
+  }
+
+  return { valid: true, normalizedToken: targetToken };
 }
 
 export function formatStudentShortName(
@@ -350,6 +449,7 @@ function getInitialState(): AppState {
 
   return {
     version: 6,
+    roomMapVersion: ROOM_MAP_VERSION,
     lastQrDate: todayKey,
     etudeModeActive: true,
     users,
@@ -582,11 +682,18 @@ class StorageService {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const urlToken = params.get('token');
+      const urlRoom = params.get('room');
       if (urlToken) {
         sessionStorage.setItem(
           URL_SCANNED_TOKEN_KEY,
           urlToken.trim().toUpperCase()
         );
+        if (urlRoom) {
+          sessionStorage.setItem(
+            URL_SCANNED_ROOM_KEY,
+            urlRoom.trim().toUpperCase()
+          );
+        }
       }
 
       window.addEventListener('storage', (event: StorageEvent) => {
@@ -742,18 +849,50 @@ class StorageService {
     this.saveState(state);
   }
 
-  public getScannedTokenFromUrl(): string | null {
+  public getScannedTokenFromUrl(
+    expectedClassId?: ClassId,
+    expectedQrToken?: string
+  ): string | null {
     if (typeof window === 'undefined') return null;
     const params = new URLSearchParams(window.location.search);
-    const fromUrl = params.get('token');
-    if (fromUrl) {
+    const fromUrlToken = params.get('token');
+    const fromUrlRoom = params.get('room');
+
+    if (fromUrlToken) {
       sessionStorage.setItem(
         URL_SCANNED_TOKEN_KEY,
-        fromUrl.trim().toUpperCase()
+        fromUrlToken.trim().toUpperCase()
       );
-      return fromUrl.trim().toUpperCase();
+      if (fromUrlRoom) {
+        sessionStorage.setItem(
+          URL_SCANNED_ROOM_KEY,
+          fromUrlRoom.trim().toUpperCase()
+        );
+      }
     }
-    return sessionStorage.getItem(URL_SCANNED_TOKEN_KEY);
+
+    const storedToken = sessionStorage.getItem(URL_SCANNED_TOKEN_KEY);
+    const storedRoom = sessionStorage.getItem(URL_SCANNED_ROOM_KEY);
+
+    if (!storedToken) return null;
+
+    if (expectedClassId && storedRoom && storedRoom !== expectedClassId) {
+      return null;
+    }
+
+    if (expectedClassId && expectedQrToken) {
+      const check = validateBoardQrPayload(
+        storedToken,
+        expectedClassId,
+        expectedQrToken
+      );
+      if (!check.valid) {
+        return null;
+      }
+      return check.normalizedToken || null;
+    }
+
+    return storedToken;
   }
 
   public getCloudStatus(): {
@@ -847,10 +986,18 @@ class StorageService {
       state.classAccess = getInitialState().classAccess;
     }
 
+    const shouldSyncRoomMap = (state.roomMapVersion || 0) < ROOM_MAP_VERSION;
+    if (shouldSyncRoomMap) {
+      state.roomMapVersion = ROOM_MAP_VERSION;
+    }
+
     CLASS_IDS.forEach((cid) => {
       const room = state.classrooms[cid];
       const access = state.classAccess[cid];
       if (room && access) {
+        if (shouldSyncRoomMap || !room.roomName) {
+          room.roomName = ROOM_NUMBERS[cid];
+        }
         if (dateChanged || !room.qrToken) {
           const rev = dateChanged ? 0 : access.qrRevision || 0;
           access.qrRevision = rev;
@@ -1207,6 +1354,16 @@ class StorageService {
     this.saveState(state);
   }
 
+  public adminUpdateRoomName(classId: ClassId, roomName: string): void {
+    const state = this.getState();
+    const room = state.classrooms[classId];
+    if (!room) return;
+    const clean = roomName.trim();
+    if (!clean) return;
+    room.roomName = clean;
+    this.saveState(state);
+  }
+
   public logout(): void {
     sessionStorage.removeItem(SESSION_USER_KEY);
     localStorage.removeItem(PERSISTENT_USER_KEY);
@@ -1225,9 +1382,16 @@ class StorageService {
       hour12: false,
     });
 
+    const cleanComment = params.message.trim();
+    const effectiveStatus = cleanComment
+      ? params.locationLabel.startsWith('Другой кабинет')
+        ? `Каб.: ${cleanComment}`
+        : `${params.locationLabel} (${cleanComment})`
+      : params.locationLabel;
+
     const targetUser = state.users.find((u) => u.id === params.user.id);
     if (targetUser) {
-      targetUser.currentLocationStatus = params.locationLabel;
+      targetUser.currentLocationStatus = effectiveStatus;
       targetUser.lastLocationTime = timeStr;
     }
 
@@ -1238,7 +1402,7 @@ class StorageService {
       userRole: params.user.role,
       classId: params.user.classId,
       locationLabel: params.locationLabel,
-      message: params.message.trim() || `Отметился: ${params.locationLabel}`,
+      message: cleanComment || `Отметился: ${params.locationLabel}`,
       createdAt: timeStr,
       timestamp: now,
     });
@@ -1257,23 +1421,22 @@ class StorageService {
     const room = state.classrooms[params.classId];
     if (!room) return { error: 'Кабинет не найден.' };
 
-    const cleanToken = params.scannedToken.trim().toUpperCase();
-    const expectedToken = room.qrToken.toUpperCase();
-    const shortDigits = expectedToken.split('-').pop() || expectedToken;
+    const validation = validateBoardQrPayload(
+      params.scannedToken,
+      params.classId,
+      room.qrToken
+    );
 
-    if (
-      !cleanToken ||
-      (cleanToken !== expectedToken &&
-        cleanToken !== shortDigits &&
-        !cleanToken.includes(expectedToken))
-    ) {
+    if (!validation.valid || !validation.normalizedToken) {
       return {
         error:
-          'Неверный QR-ключ! Отсканируйте реальный сегодняшний QR-код на доске куратора камерой или введите актуальный ключ с доски.',
+          validation.error ||
+          'Неверный QR-код! Наведите камеру на сегодняшний QR-код доски куратора.',
       };
     }
 
-    sessionStorage.setItem(URL_SCANNED_TOKEN_KEY, expectedToken);
+    sessionStorage.setItem(URL_SCANNED_TOKEN_KEY, validation.normalizedToken);
+    sessionStorage.setItem(URL_SCANNED_ROOM_KEY, params.classId);
 
     CLASS_IDS.forEach((cid) => {
       state.classrooms[cid].desks.forEach((d) => {

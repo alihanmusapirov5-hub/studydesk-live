@@ -8,9 +8,7 @@ import {
   Clock,
   CheckCircle2,
   ShieldAlert,
-  LayoutGrid,
-  BookOpen,
-  Trophy,
+  KeyRound,
   RotateCw,
 } from 'lucide-react';
 import {
@@ -35,8 +33,6 @@ interface StudentDashboardProps {
   now: number;
 }
 
-type StudentSection = 'classroom' | 'homework' | 'rating';
-
 export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   user,
   state,
@@ -46,8 +42,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const currentClassroom = state.classrooms[classId];
   const classAccess = state.classAccess[classId];
 
-  const [activeSection, setActiveSection] =
-    useState<StudentSection>('classroom');
   const [scannerTargetDesk, setScannerTargetDesk] = useState<number | null>(
     null
   );
@@ -108,19 +102,57 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     storageService.changeStudentSubject(user.id, customTopicDraft.trim());
   };
 
+  const occupiedCount = currentClassroom.desks.filter(
+    (d) => d.occupant !== null
+  ).length;
   const etudeInfo = getEtudeWindowInfo(now);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:pb-10 space-y-5">
-      {/* Компактная карточка статуса ученика и таймера Этюда */}
-      <section className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_2px_0_rgb(15_23_42/0.03)] p-5">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      {/* 1. Контрастный тёмно-синий баннер обязательного Этюда (19:00 – 20:30) */}
+      <div className="rounded-2xl bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white p-5 shadow-md flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-300 shrink-0">
+            <Clock className="w-6 h-6" aria-hidden="true" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm sm:text-base font-bold">
+                Ежедневный Этюд (19:00 – 20:30) • Обязательная самоподготовка
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                {etudeInfo.phase === 'active_etude'
+                  ? 'Идёт сейчас'
+                  : etudeInfo.phase === 'after_2030'
+                  ? 'После 20:30 (доп. время)'
+                  : 'Обязательно'}
+              </span>
+            </div>
+            <p className="text-xs text-blue-200/80 mt-0.5">
+              Отсканируйте QR-код на доске куратора для посадки (в 20:30 таймер
+              останавливается автоматически) либо отметьтесь в чате ниже, если вы вне кабинета.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 text-xs font-mono">
+          <div className="px-3.5 py-2 rounded-xl bg-blue-950/80 border border-blue-800">
+            <span className="text-blue-300">Занято мест: </span>
+            <strong className="text-white">
+              {occupiedCount} / {DESKS_PER_CLASS}
+            </strong>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Личная карточка места и таймера ученика */}
+      <section className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5">
         {activeSeat ? (
           <div className="space-y-4">
-            {/* Уведомление, если в 20:30 таймер официально остановился */}
             {activeSeat.autoPausedAt2030 && !activeSeat.timerRunning && (
-              <div className="p-4 rounded-xl bg-amber-50/90 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-0.5">
-                  <div className="text-xs sm:text-sm font-semibold text-amber-950">
+                  <div className="text-xs sm:text-sm font-bold text-amber-950">
                     Официальное время Этюда (20:30) завершено — таймер остановлен
                   </div>
                   <p className="text-xs text-amber-800">
@@ -131,7 +163,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => storageService.continueAfter2030(user.id)}
-                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium cursor-pointer"
+                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer shadow-sm"
                   >
                     <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Продолжить учёбу</span>
@@ -139,7 +171,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => storageService.leaveDesk(user.id)}
-                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-medium cursor-pointer"
+                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold cursor-pointer"
                   >
                     <span>Завершить и уйти</span>
                   </button>
@@ -149,19 +181,17 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-xl bg-slate-900 text-white font-mono font-semibold text-xs flex flex-col items-center justify-center shrink-0">
-                  <span className="text-[9px] text-slate-400 uppercase">
-                    Место
-                  </span>
+                <div className="w-12 h-12 rounded-xl bg-blue-600 text-white font-mono font-bold text-sm flex flex-col items-center justify-center shadow-sm shrink-0">
+                  <span className="text-[9px] uppercase opacity-80">Место</span>
                   <span>№{activeSeat.deskNumber}</span>
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-base font-semibold text-slate-900">
+                    <span className="text-base font-bold text-slate-900">
                       {formatStudentShortName(activeSeat.studentName)}
                     </span>
                     {activeSeat.status === 'verified' ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-xs font-medium">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
                         <CheckCircle2
                           className="w-3.5 h-3.5"
                           aria-hidden="true"
@@ -169,7 +199,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         Подтверждено куратором
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80 text-xs font-medium">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold">
                         <ShieldAlert
                           className="w-3.5 h-3.5"
                           aria-hidden="true"
@@ -178,25 +208,25 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       </span>
                     )}
                     {activeSeat.overtimeAfter2030 && (
-                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium">
+                      <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-semibold">
                         Доп. время (до 22:00)
                       </span>
                     )}
                   </div>
                   <div className="text-xs text-slate-500 mt-0.5">
                     Класс {classId} ({currentClassroom.roomName}) • Вход в{' '}
-                    <span className="font-mono">{activeSeat.arrivedAt}</span>
+                    <strong className="font-mono">{activeSeat.arrivedAt}</strong>
                   </div>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200/90 flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="px-4 py-2 rounded-xl bg-slate-900 text-white flex items-center gap-2">
                   <Clock
-                    className="w-4 h-4 text-slate-500"
+                    className="w-4 h-4 text-blue-400"
                     aria-hidden="true"
                   />
-                  <span className="font-mono tabular-nums font-semibold text-base text-slate-900">
+                  <span className="font-mono tabular-nums font-bold text-base">
                     {formatDuration(getLiveElapsedSeconds(activeSeat, now))}
                   </span>
                 </div>
@@ -204,7 +234,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 <button
                   type="button"
                   onClick={() => storageService.toggleStudentTimer(user.id)}
-                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/90 text-xs font-medium transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-semibold transition-colors cursor-pointer"
                 >
                   {activeSeat.timerRunning ? (
                     <>
@@ -222,10 +252,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 <button
                   type="button"
                   onClick={() => storageService.leaveDesk(user.id)}
-                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Завершить и уйти</span>
+                  <span>Освободить место</span>
                 </button>
               </div>
             </div>
@@ -236,9 +266,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             >
               <label
                 htmlFor="student-active-topic"
-                className="text-xs font-medium text-slate-600 shrink-0"
+                className="text-xs font-semibold text-slate-600 shrink-0"
               >
-                Текущий предмет:
+                Что я сейчас учу:
               </label>
               <input
                 id="student-active-topic"
@@ -246,42 +276,37 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 value={customTopicDraft}
                 onChange={(e) => setCustomTopicDraft(e.target.value)}
                 placeholder="Напишите предмет и задание..."
-                className="flex-1 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-50/70 border border-slate-200 text-xs sm:text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900"
+                className="flex-1 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600"
               />
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-4 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-900 border border-slate-200/90 text-xs font-medium transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Обновить</span>
+                <span>Сохранить тему</span>
               </button>
             </form>
           </div>
         ) : (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-base font-semibold text-slate-900">
-                  Вечерний Этюд (19:00 – 20:30) • Класс {classId}
-                </h1>
-                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium">
-                  {etudeInfo.phase === 'active_etude'
-                    ? 'Идёт самоподготовка'
-                    : etudeInfo.phase === 'after_2030'
-                    ? 'После 20:30 (доп. время до 22:00)'
-                    : 'Обязательная явка в 19:00'}
-                </span>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 shrink-0">
+                <KeyRound className="w-5 h-5" aria-hidden="true" />
               </div>
-              <p className="text-xs text-slate-500">
-                Выберите свободное место на плане кабинета ниже и отсканируйте
-                QR-код с доски куратора (в 20:30 таймер остановится автоматически).
-              </p>
+              <div>
+                <div className="text-sm sm:text-base font-bold text-slate-900">
+                  Вы ещё не заняли место на Этюд в классе {classId}
+                </div>
+                <div className="text-xs text-slate-500 mt-0.5">
+                  Выберите любое из {DESKS_PER_CLASS} мест ниже и отсканируйте
+                  реальный QR-код на доске куратора.
+                </div>
+              </div>
             </div>
 
             <button
               type="button"
               onClick={() => {
-                setActiveSection('classroom');
                 const firstEmpty = currentClassroom.desks.find(
                   (d) => d.occupant === null
                 );
@@ -289,150 +314,40 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   handleEmptyDeskClick(firstEmpty.deskNumber);
                 }
               }}
-              className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm shadow-blue-600/20 transition-colors cursor-pointer"
             >
               <QrCode className="w-4 h-4" aria-hidden="true" />
-              <span>Сканировать QR и занять место</span>
+              <span>Сканировать QR на доске и сесть</span>
             </button>
           </div>
         )}
       </section>
 
-      {/* Десктопные вкладки-разделы сверху (скрыты на мобильных, где работает нижняя панель) */}
-      <div
-        role="tablist"
-        aria-label="Разделы ученика"
-        className="hidden md:flex sd-tablist bg-transparent"
-      >
-        <button
-          type="button"
-          role="tab"
-          id="stu-tab-classroom"
-          aria-selected={activeSection === 'classroom'}
-          onClick={() => setActiveSection('classroom')}
-          className="sd-tab inline-flex items-center gap-2"
-        >
-          <LayoutGrid className="w-4 h-4" aria-hidden="true" />
-          <span>Кабинет (24 места)</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="stu-tab-homework"
-          aria-selected={activeSection === 'homework'}
-          onClick={() => setActiveSection('homework')}
-          className="sd-tab inline-flex items-center gap-2"
-        >
-          <BookOpen className="w-4 h-4" aria-hidden="true" />
-          <span>Задания ({currentClassroom.homework.length})</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="stu-tab-rating"
-          aria-selected={activeSection === 'rating'}
-          onClick={() => setActiveSection('rating')}
-          className="sd-tab inline-flex items-center gap-2"
-        >
-          <Trophy className="w-4 h-4" aria-hidden="true" />
-          <span>Рейтинг и Локации</span>
-        </button>
-      </div>
+      {/* 3. Реалистичный план кабинета (3 ряда по 4 двухместные парты = 24 места) */}
+      <ClassroomFloorplan
+        classroom={currentClassroom}
+        now={now}
+        mode="student"
+        currentUserId={user.id}
+        onSelectEmptySeat={handleEmptyDeskClick}
+      />
 
-      {/* Панели вкладок (стили на внутреннем контейнере, как требует гайд tabs) */}
-      <div>
-        <div
-          role="tabpanel"
-          aria-labelledby="stu-tab-classroom"
-          hidden={activeSection !== 'classroom'}
-        >
-          {activeSection === 'classroom' && (
-            <ClassroomFloorplan
-              classroom={currentClassroom}
-              now={now}
-              mode="student"
-              currentUserId={user.id}
-              onSelectEmptySeat={handleEmptyDeskClick}
-            />
-          )}
-        </div>
+      {/* 4. Доска домашних заданий на Этюд */}
+      <HomeworkBoard
+        classId={classId}
+        homework={currentClassroom.homework}
+        canAlwaysEdit={false}
+        allowLeaderToggle={true}
+        authorName={user.fullName}
+      />
 
-        <div
-          role="tabpanel"
-          aria-labelledby="stu-tab-homework"
-          hidden={activeSection !== 'homework'}
-        >
-          {activeSection === 'homework' && (
-            <HomeworkBoard
-              classId={classId}
-              homework={currentClassroom.homework}
-              canAlwaysEdit={false}
-              allowLeaderToggle={true}
-              authorName={user.fullName}
-            />
-          )}
-        </div>
-
-        <div
-          role="tabpanel"
-          aria-labelledby="stu-tab-rating"
-          hidden={activeSection !== 'rating'}
-        >
-          {activeSection === 'rating' && (
-            <ClassRatingAndAwayPanel
-              currentUser={user}
-              classId={classId}
-              state={state}
-              now={now}
-            />
-          )}
-        </div>
-      </div>
-
-      {/* Нижняя мобильная панель навигации (только на телефонах) */}
-      <nav
-        aria-label="Мобильная навигация ученика"
-        className="md:hidden sd-mobile-bar"
-      >
-        <div className="grid grid-cols-3 gap-1 max-w-md mx-auto">
-          <button
-            type="button"
-            onClick={() => setActiveSection('classroom')}
-            className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition-colors cursor-pointer ${
-              activeSection === 'classroom'
-                ? 'text-slate-900 bg-slate-100'
-                : 'text-slate-500'
-            }`}
-          >
-            <LayoutGrid className="w-4 h-4 mb-0.5" aria-hidden="true" />
-            <span>Кабинет</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveSection('homework')}
-            className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition-colors cursor-pointer ${
-              activeSection === 'homework'
-                ? 'text-slate-900 bg-slate-100'
-                : 'text-slate-500'
-            }`}
-          >
-            <BookOpen className="w-4 h-4 mb-0.5" aria-hidden="true" />
-            <span>Задания</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveSection('rating')}
-            className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition-colors cursor-pointer ${
-              activeSection === 'rating'
-                ? 'text-slate-900 bg-slate-100'
-                : 'text-slate-500'
-            }`}
-          >
-            <Trophy className="w-4 h-4 mb-0.5" aria-hidden="true" />
-            <span>Рейтинг и Чат</span>
-          </button>
-        </div>
-      </nav>
+      {/* 5. ТОП-5 Рейтинг и Чат локаций вне кабинета */}
+      <ClassRatingAndAwayPanel
+        currentUser={user}
+        classId={classId}
+        state={state}
+        now={now}
+      />
 
       <QRScannerModal
         isOpen={scannerTargetDesk !== null}

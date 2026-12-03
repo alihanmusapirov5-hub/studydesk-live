@@ -64,7 +64,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({
   };
 
   return (
-    <div className="min-h-dvh w-full bg-[#F8FAFC] text-slate-900 flex flex-col items-center justify-center p-4 relative">
+    <div className="min-h-dvh w-full bg-[#F4F7FB] text-slate-900 flex flex-col items-center justify-center p-4 relative">
       {/* Скрытая точка в самом верхнем левом углу для открытия Секретной Панели */}
       <button
         type="button"
@@ -73,43 +73,44 @@ export const LoginGate: React.FC<LoginGateProps> = ({
         className="fixed top-0 left-0 w-7 h-7 z-40 opacity-0 cursor-default"
       />
 
-      <div className="w-full max-w-[26rem] space-y-6">
-        {/* Академический заголовок над карточкой */}
-        <div className="flex flex-col items-center text-center space-y-2.5">
-          <button
-            type="button"
-            onClick={onOpenSecretPanel}
-            aria-label="StudyDesk Live"
-            className="focus:outline-none cursor-default rounded-xl"
-          >
-            <img
-              src="./favicon.svg"
-              alt="Логотип StudyDesk Live"
-              width={44}
-              height={44}
-              className="w-11 h-11 rounded-xl border border-slate-200/80 shadow-sm"
-            />
-          </button>
-          <div>
-            <h1
-              className="text-xl font-semibold tracking-tight text-slate-900"
-              style={{ textWrap: 'balance' }}
-            >
-              StudyDesk Live
-            </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Школьная система контроля и вечернего Этюда (19:00–20:30)
-            </p>
+      <div className="w-full max-w-[26.5rem]">
+        {/* Карточка с контрастной тёмно-синей шапкой и белоснежным телом */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xl shadow-blue-950/5 overflow-hidden">
+          <div className="px-6 py-5 bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={onOpenSecretPanel}
+                aria-label="StudyDesk Live"
+                className="focus:outline-none cursor-default rounded-xl shrink-0"
+              >
+                <img
+                  src="./favicon.svg"
+                  alt="Логотип StudyDesk Live"
+                  width={42}
+                  height={42}
+                  className="w-10 h-10 rounded-xl border border-blue-400/30 shadow-sm"
+                />
+              </button>
+              <div>
+                <h1 className="text-base font-bold tracking-tight text-white">
+                  StudyDesk <span className="text-blue-400">Live</span>
+                </h1>
+                <p className="text-[11px] text-blue-200/80">
+                  Школьный контроль и Этюд (19:00–20:30)
+                </p>
+              </div>
+            </div>
+            <span className="px-2.5 py-1 rounded-lg bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-mono">
+              7А–11Б
+            </span>
           </div>
-        </div>
 
-        {/* Белоснежная карточка входа и регистрации в стиле Notion / Stripe */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_0_rgb(15_23_42/0.04),0_8px_24px_-4px_rgb(15_23_42/0.04)] overflow-hidden">
-          {/* Вкладки */}
+          {/* Вкладки Вход / Регистрация */}
           <div
             role="tablist"
             aria-label="Способ авторизации"
-            className="sd-tablist px-6 pt-2 bg-white"
+            className="sd-tablist px-6 pt-1.5 bg-slate-50/60"
           >
             <button
               type="button"
@@ -143,7 +144,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({
             {errorMsg && (
               <div
                 role="alert"
-                className="mb-5 p-3 rounded-xl bg-rose-50/80 border border-rose-200/80 text-rose-800 text-xs font-medium"
+                className="mb-5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium"
               >
                 {errorMsg}
               </div>
@@ -158,7 +159,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({
                 <div>
                   <label
                     htmlFor="login-username"
-                    className="block text-xs font-medium text-slate-700 mb-1.5"
+                    className="block text-xs font-semibold text-slate-700 mb-1.5"
                   >
                     Логин
                   </label>
@@ -175,14 +176,14 @@ export const LoginGate: React.FC<LoginGateProps> = ({
                     value={loginUsername}
                     onChange={(e) => setLoginUsername(e.target.value)}
                     placeholder="Ваш логин"
-                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50/70 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="login-password"
-                    className="block text-xs font-medium text-slate-700 mb-1.5"
+                    className="block text-xs font-semibold text-slate-700 mb-1.5"
                   >
                     Пароль
                   </label>
@@ -197,7 +198,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
                       placeholder="Ваш пароль"
-                      className="w-full min-h-[42px] pl-3.5 pr-10 py-2 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition"
+                      className="w-full min-h-[42px] pl-3.5 pr-10 py-2 rounded-xl bg-slate-50/70 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition"
                     />
                     <button
                       type="button"
@@ -205,7 +206,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({
                       aria-label={
                         showLoginPassword ? 'Скрыть пароль' : 'Показать пароль'
                       }
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-blue-600 rounded-lg cursor-pointer"
                     >
                       {showLoginPassword ? (
                         <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -218,7 +219,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({
 
                 <button
                   type="submit"
-                  className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer mt-2"
+                  className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 flex items-center justify-center gap-2 transition-colors cursor-pointer mt-2"
                 >
                   <span>Войти в систему</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -233,7 +234,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({
                 <div>
                   <label
                     htmlFor="reg-class-code"
-                    className="block text-xs font-medium text-slate-700 mb-1.5"
+                    className="block text-xs font-semibold text-slate-700 mb-1.5"
                   >
                     Код класса
                   </label>
@@ -249,7 +250,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({
                     value={accessCode}
                     onChange={(e) => setAccessCode(e.target.value)}
                     placeholder="Код вашего класса (7А–11Б)"
-                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50/70 border border-slate-200 text-sm font-mono font-semibold uppercase text-slate-900 placeholder:font-sans placeholder:font-normal placeholder:normal-case placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-blue-50/50 border border-blue-200 text-sm font-mono font-semibold uppercase text-slate-900 placeholder:font-sans placeholder:font-normal placeholder:normal-case placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition"
                   />
                 </div>
 
@@ -257,7 +258,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({
                   <div className="col-span-8">
                     <label
                       htmlFor="reg-first-name"
-                      className="block text-xs font-medium text-slate-700 mb-1.5"
+                      className="block text-xs font-semibold text-slate-700 mb-1.5"
                     >
                       Имя
                     </label>
@@ -271,14 +272,14 @@ export const LoginGate: React.FC<LoginGateProps> = ({
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
                       placeholder="Имя"
-                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50/70 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition"
                     />
                   </div>
 
                   <div className="col-span-4">
                     <label
                       htmlFor="reg-last-initial"
-                      className="block text-xs font-medium text-slate-700 mb-1.5"
+                      className="block text-xs font-semibold text-slate-700 mb-1.5"
                     >
                       Фамилия (1 б.)
                     </label>
@@ -294,7 +295,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({
                         setLastInitial(e.target.value.toUpperCase())
                       }
                       placeholder="А"
-                      className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm text-center font-semibold uppercase text-slate-900 placeholder:font-normal placeholder:text-slate-300 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition"
+                      className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50/70 border border-slate-200 text-sm text-center font-semibold uppercase text-slate-900 placeholder:font-normal placeholder:text-slate-300 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition"
                     />
                   </div>
                 </div>
@@ -302,7 +303,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({
                 <div>
                   <label
                     htmlFor="reg-username"
-                    className="block text-xs font-medium text-slate-700 mb-1.5"
+                    className="block text-xs font-semibold text-slate-700 mb-1.5"
                   >
                     Логин
                   </label>
@@ -319,14 +320,14 @@ export const LoginGate: React.FC<LoginGateProps> = ({
                     value={regUsername}
                     onChange={(e) => setRegUsername(e.target.value)}
                     placeholder="Придумайте логин"
-                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-mono text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50/70 border border-slate-200 text-sm font-mono text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="reg-password"
-                    className="block text-xs font-medium text-slate-700 mb-1.5"
+                    className="block text-xs font-semibold text-slate-700 mb-1.5"
                   >
                     Пароль
                   </label>
@@ -341,7 +342,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({
                       value={regPassword}
                       onChange={(e) => setRegPassword(e.target.value)}
                       placeholder="Придумайте пароль"
-                      className="w-full min-h-[42px] pl-3.5 pr-10 py-2 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition"
+                      className="w-full min-h-[42px] pl-3.5 pr-10 py-2 rounded-xl bg-slate-50/70 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition"
                     />
                     <button
                       type="button"
@@ -349,7 +350,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({
                       aria-label={
                         showRegPassword ? 'Скрыть пароль' : 'Показать пароль'
                       }
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-blue-600 rounded-lg cursor-pointer"
                     >
                       {showRegPassword ? (
                         <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -362,7 +363,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({
 
                 <button
                   type="submit"
-                  className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer mt-2"
+                  className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 flex items-center justify-center gap-2 transition-colors cursor-pointer mt-2"
                 >
                   <span>Создать аккаунт</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -371,10 +372,6 @@ export const LoginGate: React.FC<LoginGateProps> = ({
             )}
           </div>
         </div>
-
-        <p className="text-center text-[11px] text-slate-400">
-          Классы 7А–11Б • Официальное время Этюда: 19:00 – 20:30
-        </p>
       </div>
     </div>
   );
